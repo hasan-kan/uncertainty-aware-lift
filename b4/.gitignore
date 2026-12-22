@@ -1,0 +1,7 @@
+/altay/.mamba/
+/altay/env/
+/altay/reference/
+/altay/tools/
+/altay/torch-cache/
+/altay/*.part
+/colab/b4_bad_rgb.png
