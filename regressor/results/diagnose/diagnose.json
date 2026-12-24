@@ -1,0 +1,50 @@
+{
+  "ckpt": "/content/drive/MyDrive/campose/team_setup/pose_regressor/regressor_early/pose_regressor.pt",
+  "fusion": "early",
+  "device": "cuda",
+  "render_probe": {
+    "renderer": "NVIDIA Corporation / NVIDIA L4/PCIe/SSE2",
+    "ms_per_frame": 0.93,
+    "frames": 30
+  },
+  "cache_stats": {
+    "frames": 900,
+    "mean_brightness": 195.01,
+    "median_pixel_std": 66.17,
+    "frac_blank": 0.0,
+    "frac_unique": 1.0,
+    "within_group_absdiff": 8.582,
+    "between_group_absdiff": 56.7
+  },
+  "probe_stats": {
+    "frames": 30,
+    "mean_brightness": 193.26,
+    "median_pixel_std": 66.62,
+    "frac_blank": 0.0,
+    "frac_unique": 1.0,
+    "within_group_absdiff": null,
+    "between_group_absdiff": 59.09
+  },
+  "train_cache_stats": {
+    "frames": 600,
+    "mean_brightness": 197.2,
+    "median_pixel_std": 66.33,
+    "frac_blank": 0.0,
+    "frac_unique": 1.0,
+    "within_group_absdiff": 9.049,
+    "between_group_absdiff": 53.478
+  },
+  "render_verdict": "OK: frames are distinct, non-blank images",
+  "sensitivity_train_dist": {
+    "shuffled": {
+      "off_change_rel": 2.4763,
+      "mag_change_rel": 2.0451
+    },
+    "black": {
+      "off_change_rel": 3.4073,
+      "mag_change_rel": 3.1784
+    }
+  },
+  "within_episode_spread": 0.0866,
+  "image_use_verdict": "uses the image"
+}
