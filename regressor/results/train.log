@@ -1,0 +1,246 @@
+[robosuite WARNING] No private macro file found! (macros.py:57)
+[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)
+[robosuite WARNING] To setup, run: python /content/CamPoseOpensource/robosuite_source/robosuite/scripts/setup_macros.py (macros.py:59)
+[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:34)
+[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly, otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:44)
+[render] a camera 15 cm away gives the same image (mean abs diff 0.010): leftover memory, not a render with MSAA -> retrying with MSAA off
+WARNING: OpenGL error 0x502 in or before mjr_makeContext
+
+[render] NVIDIA Corporation / NVIDIA L4/PCIe/SSE2 | MSAA off | test frames mean 226.6, std 55.9, differ by 28.6 between cameras
+[cache] train: reusing /content/pose_regressor_cache/train_20000.npz (20000 frames)
+[cache] val: reusing /content/pose_regressor_cache/val_300x3.npz (900 frames)
+training early fusion | 20000 cached frames | 20000 steps x batch 64 | noise PoseNoiseConfig(enabled=True, p_clean=0.2, sigma_t_max_cm=10.0, sigma_r_max_deg=10.0, redraw_per_epoch=True, sigma_dist='loguniform', sigma_log_min=0.1)
+step    100 | loss 3.857 mag 2.300 off 1.221 px-after   17.2 | lr 6.06e-05 | 0.2 min
+step    200 | loss 3.749 mag 2.230 off 1.191 px-after   16.8 | lr 1.21e-04 | 0.4 min
+step    300 | loss 3.823 mag 2.277 off 1.212 px-after   17.1 | lr 1.81e-04 | 0.5 min
+step    400 | loss 3.892 mag 2.316 off 1.235 px-after   17.4 | lr 2.41e-04 | 0.7 min
+step    500 | loss 3.811 mag 2.270 off 1.203 px-after   17.3 | lr 3.00e-04 | 0.9 min
+step    600 | loss 3.849 mag 2.292 off 1.218 px-after   17.3 | lr 3.00e-04 | 1.1 min
+step    700 | loss 3.938 mag 2.339 off 1.250 px-after   17.9 | lr 3.00e-04 | 1.3 min
+step    800 | loss 3.855 mag 2.298 off 1.218 px-after   17.4 | lr 3.00e-04 | 1.4 min
+step    900 | loss 3.856 mag 2.296 off 1.225 px-after   17.2 | lr 3.00e-04 | 1.6 min
+step   1000 | loss 3.939 mag 2.346 off 1.244 px-after   17.9 | lr 3.00e-04 | 1.8 min
+step   1100 | loss 3.862 mag 2.296 off 1.226 px-after   17.4 | lr 2.99e-04 | 2.0 min
+step   1200 | loss 3.829 mag 2.281 off 1.213 px-after   17.2 | lr 2.99e-04 | 2.2 min
+step   1300 | loss 3.848 mag 2.292 off 1.219 px-after   17.3 | lr 2.99e-04 | 2.3 min
+step   1400 | loss 3.838 mag 2.285 off 1.218 px-after   17.2 | lr 2.98e-04 | 2.5 min
+step   1500 | loss 3.867 mag 2.301 off 1.223 px-after   17.6 | lr 2.98e-04 | 2.7 min
+step   1600 | loss 3.902 mag 2.323 off 1.236 px-after   17.6 | lr 2.98e-04 | 2.9 min
+step   1700 | loss 3.859 mag 2.300 off 1.223 px-after   17.2 | lr 2.97e-04 | 3.0 min
+step   1800 | loss 3.720 mag 2.214 off 1.179 px-after   16.7 | lr 2.97e-04 | 3.2 min
+step   1900 | loss 3.861 mag 2.293 off 1.225 px-after   17.6 | lr 2.96e-04 | 3.4 min
+step   2000 | loss 3.883 mag 2.311 off 1.228 px-after   17.6 | lr 2.96e-04 | 3.6 min
+rot_2deg: rot 3.09->3.09° trans 0.00->0.02cm | rot_5deg: rot 7.43->7.43° trans 0.00->0.02cm | trans_2cm: rot 0.00->0.01° trans 3.16->3.15cm | train_dist: rot 0.77->0.77° trans 0.92->0.93cm | val px 16.3 (best)
+step   2100 | loss 3.848 mag 2.290 off 1.220 px-after   17.3 | lr 2.95e-04 | 3.8 min
+step   2200 | loss 3.864 mag 2.302 off 1.224 px-after   17.3 | lr 2.94e-04 | 4.0 min
+step   2300 | loss 3.816 mag 2.270 off 1.206 px-after   17.4 | lr 2.94e-04 | 4.2 min
+step   2400 | loss 3.857 mag 2.295 off 1.222 px-after   17.5 | lr 2.93e-04 | 4.3 min
+step   2500 | loss 3.808 mag 2.270 off 1.208 px-after   17.0 | lr 2.92e-04 | 4.5 min
+step   2600 | loss 3.795 mag 2.251 off 1.208 px-after   17.3 | lr 2.91e-04 | 4.7 min
+step   2700 | loss 3.720 mag 2.195 off 1.201 px-after   16.7 | lr 2.91e-04 | 4.9 min
+step   2800 | loss 3.633 mag 2.143 off 1.173 px-after   16.3 | lr 2.90e-04 | 5.1 min
+step   2900 | loss 3.607 mag 2.109 off 1.182 px-after   16.3 | lr 2.89e-04 | 5.2 min
+step   3000 | loss 3.458 mag 1.997 off 1.152 px-after   15.9 | lr 2.88e-04 | 5.4 min
+step   3100 | loss 3.388 mag 1.941 off 1.138 px-after   15.9 | lr 2.87e-04 | 5.6 min
+step   3200 | loss 3.288 mag 1.866 off 1.114 px-after   15.8 | lr 2.86e-04 | 5.8 min
+step   3300 | loss 3.298 mag 1.865 off 1.122 px-after   16.0 | lr 2.85e-04 | 6.0 min
+step   3400 | loss 3.346 mag 1.882 off 1.149 px-after   16.2 | lr 2.84e-04 | 6.2 min
+step   3500 | loss 3.302 mag 1.857 off 1.134 px-after   16.0 | lr 2.83e-04 | 6.3 min
+step   3600 | loss 3.254 mag 1.828 off 1.114 px-after   16.0 | lr 2.82e-04 | 6.5 min
+step   3700 | loss 3.150 mag 1.755 off 1.096 px-after   15.4 | lr 2.81e-04 | 6.7 min
+step   3800 | loss 3.224 mag 1.800 off 1.119 px-after   15.8 | lr 2.79e-04 | 6.9 min
+step   3900 | loss 3.139 mag 1.745 off 1.094 px-after   15.5 | lr 2.78e-04 | 7.1 min
+step   4000 | loss 3.135 mag 1.748 off 1.089 px-after   15.4 | lr 2.77e-04 | 7.2 min
+rot_2deg: rot 3.09->2.71° trans 0.00->0.07cm | rot_5deg: rot 7.43->5.63° trans 0.00->0.12cm | trans_2cm: rot 0.00->0.19° trans 3.16->3.14cm | train_dist: rot 0.77->1.04° trans 0.92->0.92cm | val px 15.1 (best)
+step   4100 | loss 3.080 mag 1.704 off 1.081 px-after   15.2 | lr 2.75e-04 | 7.5 min
+step   4200 | loss 3.231 mag 1.794 off 1.130 px-after   15.8 | lr 2.74e-04 | 7.7 min
+step   4300 | loss 3.126 mag 1.736 off 1.089 px-after   15.5 | lr 2.73e-04 | 7.9 min
+step   4400 | loss 3.080 mag 1.707 off 1.074 px-after   15.4 | lr 2.71e-04 | 8.1 min
+step   4500 | loss 3.086 mag 1.708 off 1.086 px-after   15.0 | lr 2.70e-04 | 8.2 min
+step   4600 | loss 3.106 mag 1.719 off 1.091 px-after   15.2 | lr 2.68e-04 | 8.4 min
+step   4700 | loss 3.001 mag 1.650 off 1.058 px-after   15.1 | lr 2.67e-04 | 8.6 min
+step   4800 | loss 3.028 mag 1.678 off 1.062 px-after   14.8 | lr 2.65e-04 | 8.8 min
+step   4900 | loss 3.062 mag 1.690 off 1.078 px-after   15.2 | lr 2.64e-04 | 8.9 min
+step   5000 | loss 2.972 mag 1.638 off 1.048 px-after   14.7 | lr 2.62e-04 | 9.1 min
+step   5100 | loss 3.020 mag 1.662 off 1.067 px-after   15.0 | lr 2.61e-04 | 9.3 min
+step   5200 | loss 2.955 mag 1.625 off 1.044 px-after   14.8 | lr 2.59e-04 | 9.5 min
+step   5300 | loss 3.020 mag 1.683 off 1.054 px-after   14.6 | lr 2.57e-04 | 9.7 min
+step   5400 | loss 3.063 mag 1.693 off 1.081 px-after   14.9 | lr 2.56e-04 | 9.9 min
+step   5500 | loss 2.965 mag 1.634 off 1.044 px-after   14.8 | lr 2.54e-04 | 10.1 min
+step   5600 | loss 2.931 mag 1.609 off 1.040 px-after   14.5 | lr 2.52e-04 | 10.2 min
+step   5700 | loss 3.015 mag 1.661 off 1.062 px-after   15.1 | lr 2.50e-04 | 10.4 min
+step   5800 | loss 3.095 mag 1.702 off 1.101 px-after   15.1 | lr 2.49e-04 | 10.6 min
+step   5900 | loss 3.001 mag 1.653 off 1.059 px-after   14.9 | lr 2.47e-04 | 10.8 min
+step   6000 | loss 2.988 mag 1.649 off 1.053 px-after   14.8 | lr 2.45e-04 | 10.9 min
+rot_2deg: rot 3.09->2.46° trans 0.00->0.10cm | rot_5deg: rot 7.43->5.25° trans 0.00->0.26cm | trans_2cm: rot 0.00->0.13° trans 3.16->3.12cm | train_dist: rot 0.77->0.76° trans 0.92->0.96cm | val px 14.6 (best)
+step   6100 | loss 3.013 mag 1.668 off 1.059 px-after   14.8 | lr 2.43e-04 | 11.2 min
+step   6200 | loss 3.025 mag 1.664 off 1.071 px-after   15.0 | lr 2.41e-04 | 11.4 min
+step   6300 | loss 2.916 mag 1.608 off 1.031 px-after   14.3 | lr 2.39e-04 | 11.6 min
+step   6400 | loss 2.961 mag 1.622 off 1.053 px-after   14.8 | lr 2.37e-04 | 11.8 min
+step   6500 | loss 3.012 mag 1.671 off 1.058 px-after   14.6 | lr 2.35e-04 | 11.9 min
+step   6600 | loss 3.017 mag 1.651 off 1.078 px-after   14.9 | lr 2.33e-04 | 12.1 min
+step   6700 | loss 2.988 mag 1.647 off 1.057 px-after   14.7 | lr 2.31e-04 | 12.3 min
+step   6800 | loss 2.923 mag 1.616 off 1.031 px-after   14.3 | lr 2.29e-04 | 12.5 min
+step   6900 | loss 2.906 mag 1.596 off 1.031 px-after   14.4 | lr 2.27e-04 | 12.6 min
+step   7000 | loss 2.993 mag 1.652 off 1.062 px-after   14.4 | lr 2.25e-04 | 12.8 min
+step   7100 | loss 2.983 mag 1.642 off 1.055 px-after   14.8 | lr 2.23e-04 | 13.0 min
+step   7200 | loss 2.965 mag 1.649 off 1.039 px-after   14.3 | lr 2.21e-04 | 13.2 min
+step   7300 | loss 3.013 mag 1.664 off 1.068 px-after   14.5 | lr 2.19e-04 | 13.4 min
+step   7400 | loss 2.894 mag 1.601 off 1.023 px-after   13.9 | lr 2.16e-04 | 13.6 min
+step   7500 | loss 2.937 mag 1.620 off 1.042 px-after   14.2 | lr 2.14e-04 | 13.8 min
+step   7600 | loss 2.962 mag 1.633 off 1.050 px-after   14.4 | lr 2.12e-04 | 13.9 min
+step   7700 | loss 2.974 mag 1.644 off 1.052 px-after   14.3 | lr 2.10e-04 | 14.1 min
+step   7800 | loss 2.903 mag 1.600 off 1.030 px-after   14.1 | lr 2.08e-04 | 14.3 min
+step   7900 | loss 2.811 mag 1.548 off 1.000 px-after   13.6 | lr 2.05e-04 | 14.5 min
+step   8000 | loss 2.926 mag 1.620 off 1.034 px-after   14.0 | lr 2.03e-04 | 14.6 min
+rot_2deg: rot 3.09->2.39° trans 0.00->0.07cm | rot_5deg: rot 7.43->4.95° trans 0.00->0.14cm | trans_2cm: rot 0.00->0.20° trans 3.16->3.16cm | train_dist: rot 0.77->0.80° trans 0.92->0.96cm | val px 13.3 (best)
+step   8100 | loss 2.908 mag 1.607 off 1.033 px-after   13.9 | lr 2.01e-04 | 14.9 min
+step   8200 | loss 2.835 mag 1.566 off 1.010 px-after   13.4 | lr 1.99e-04 | 15.1 min
+step   8300 | loss 2.931 mag 1.620 off 1.042 px-after   13.9 | lr 1.96e-04 | 15.3 min
+step   8400 | loss 2.853 mag 1.578 off 1.012 px-after   13.6 | lr 1.94e-04 | 15.4 min
+step   8500 | loss 2.862 mag 1.585 off 1.013 px-after   13.7 | lr 1.92e-04 | 15.6 min
+step   8600 | loss 2.850 mag 1.580 off 1.009 px-after   13.5 | lr 1.89e-04 | 15.8 min
+step   8700 | loss 2.844 mag 1.582 off 1.004 px-after   13.4 | lr 1.87e-04 | 16.0 min
+step   8800 | loss 2.840 mag 1.578 off 1.007 px-after   13.2 | lr 1.85e-04 | 16.2 min
+step   8900 | loss 2.857 mag 1.593 off 1.010 px-after   13.1 | lr 1.82e-04 | 16.3 min
+step   9000 | loss 2.854 mag 1.584 off 1.015 px-after   13.2 | lr 1.80e-04 | 16.5 min
+step   9100 | loss 2.798 mag 1.550 off 0.997 px-after   13.0 | lr 1.78e-04 | 16.7 min
+step   9200 | loss 2.821 mag 1.571 off 0.998 px-after   13.1 | lr 1.75e-04 | 16.9 min
+step   9300 | loss 2.855 mag 1.588 off 1.013 px-after   13.2 | lr 1.73e-04 | 17.1 min
+step   9400 | loss 2.753 mag 1.525 off 0.984 px-after   12.6 | lr 1.70e-04 | 17.2 min
+step   9500 | loss 2.747 mag 1.528 off 0.979 px-after   12.4 | lr 1.68e-04 | 17.4 min
+step   9600 | loss 2.750 mag 1.528 off 0.978 px-after   12.7 | lr 1.66e-04 | 17.6 min
+step   9700 | loss 2.843 mag 1.589 off 1.009 px-after   12.7 | lr 1.63e-04 | 17.8 min
+step   9800 | loss 2.764 mag 1.539 off 0.985 px-after   12.4 | lr 1.61e-04 | 17.9 min
+step   9900 | loss 2.828 mag 1.585 off 1.001 px-after   12.5 | lr 1.58e-04 | 18.1 min
+step  10000 | loss 2.717 mag 1.508 off 0.970 px-after   12.4 | lr 1.56e-04 | 18.3 min
+rot_2deg: rot 3.09->2.34° trans 0.00->0.10cm | rot_5deg: rot 7.43->4.20° trans 0.00->0.20cm | trans_2cm: rot 0.00->0.12° trans 3.16->3.08cm | train_dist: rot 0.77->0.79° trans 0.92->0.95cm | val px 12.1 (best)
+step  10100 | loss 2.811 mag 1.569 off 1.004 px-after   12.4 | lr 1.54e-04 | 18.5 min
+step  10200 | loss 2.822 mag 1.570 off 1.010 px-after   12.6 | lr 1.51e-04 | 18.8 min
+step  10300 | loss 2.768 mag 1.546 off 0.983 px-after   12.4 | lr 1.49e-04 | 18.9 min
+step  10400 | loss 2.756 mag 1.530 off 0.990 px-after   12.3 | lr 1.46e-04 | 19.1 min
+step  10500 | loss 2.806 mag 1.560 off 1.008 px-after   12.4 | lr 1.44e-04 | 19.3 min
+step  10600 | loss 2.742 mag 1.526 off 0.982 px-after   12.2 | lr 1.42e-04 | 19.5 min
+step  10700 | loss 2.778 mag 1.543 off 0.995 px-after   12.5 | lr 1.39e-04 | 19.7 min
+step  10800 | loss 2.761 mag 1.538 off 0.989 px-after   12.2 | lr 1.37e-04 | 19.8 min
+step  10900 | loss 2.744 mag 1.533 off 0.976 px-after   12.2 | lr 1.34e-04 | 20.0 min
+step  11000 | loss 2.758 mag 1.541 off 0.985 px-after   12.1 | lr 1.32e-04 | 20.2 min
+step  11100 | loss 2.702 mag 1.502 off 0.973 px-after   11.8 | lr 1.30e-04 | 20.4 min
+step  11200 | loss 2.721 mag 1.520 off 0.971 px-after   12.0 | lr 1.27e-04 | 20.6 min
+step  11300 | loss 2.711 mag 1.512 off 0.971 px-after   11.8 | lr 1.25e-04 | 20.8 min
+step  11400 | loss 2.672 mag 1.486 off 0.958 px-after   11.9 | lr 1.22e-04 | 20.9 min
+step  11500 | loss 2.619 mag 1.457 off 0.939 px-after   11.6 | lr 1.20e-04 | 21.1 min
+step  11600 | loss 2.684 mag 1.495 off 0.963 px-after   11.8 | lr 1.18e-04 | 21.3 min
+step  11700 | loss 2.633 mag 1.466 off 0.945 px-after   11.5 | lr 1.15e-04 | 21.5 min
+step  11800 | loss 2.656 mag 1.473 off 0.957 px-after   11.7 | lr 1.13e-04 | 21.6 min
+step  11900 | loss 2.730 mag 1.511 off 0.986 px-after   12.1 | lr 1.11e-04 | 21.8 min
+step  12000 | loss 2.740 mag 1.528 off 0.983 px-after   11.9 | lr 1.08e-04 | 22.0 min
+rot_2deg: rot 3.09->2.17° trans 0.00->0.10cm | rot_5deg: rot 7.43->3.76° trans 0.00->0.23cm | trans_2cm: rot 0.00->0.09° trans 3.16->3.04cm | train_dist: rot 0.77->0.74° trans 0.92->0.97cm | val px 11.2 (best)
+step  12100 | loss 2.729 mag 1.519 off 0.980 px-after   12.0 | lr 1.06e-04 | 22.2 min
+step  12200 | loss 2.622 mag 1.452 off 0.948 px-after   11.6 | lr 1.04e-04 | 22.5 min
+step  12300 | loss 2.585 mag 1.436 off 0.930 px-after   11.4 | lr 1.01e-04 | 22.6 min
+step  12400 | loss 2.631 mag 1.456 off 0.950 px-after   11.7 | lr 9.91e-05 | 22.8 min
+step  12500 | loss 2.677 mag 1.488 off 0.967 px-after   11.6 | lr 9.68e-05 | 23.0 min
+step  12600 | loss 2.691 mag 1.494 off 0.975 px-after   11.6 | lr 9.46e-05 | 23.2 min
+step  12700 | loss 2.741 mag 1.517 off 0.993 px-after   12.0 | lr 9.23e-05 | 23.4 min
+step  12800 | loss 2.655 mag 1.469 off 0.960 px-after   11.8 | lr 9.01e-05 | 23.5 min
+step  12900 | loss 2.630 mag 1.458 off 0.952 px-after   11.5 | lr 8.79e-05 | 23.7 min
+step  13000 | loss 2.634 mag 1.460 off 0.954 px-after   11.4 | lr 8.57e-05 | 23.9 min
+step  13100 | loss 2.708 mag 1.507 off 0.978 px-after   11.6 | lr 8.35e-05 | 24.1 min
+step  13200 | loss 2.616 mag 1.446 off 0.949 px-after   11.5 | lr 8.14e-05 | 24.3 min
+step  13300 | loss 2.638 mag 1.458 off 0.959 px-after   11.5 | lr 7.92e-05 | 24.4 min
+step  13400 | loss 2.585 mag 1.439 off 0.930 px-after   11.2 | lr 7.71e-05 | 24.6 min
+step  13500 | loss 2.682 mag 1.496 off 0.966 px-after   11.5 | lr 7.50e-05 | 24.8 min
+step  13600 | loss 2.589 mag 1.427 off 0.943 px-after   11.4 | lr 7.29e-05 | 25.0 min
+step  13700 | loss 2.633 mag 1.462 off 0.956 px-after   11.2 | lr 7.09e-05 | 25.1 min
+step  13800 | loss 2.566 mag 1.410 off 0.940 px-after   11.3 | lr 6.88e-05 | 25.3 min
+step  13900 | loss 2.729 mag 1.513 off 0.991 px-after   11.7 | lr 6.68e-05 | 25.5 min
+step  14000 | loss 2.652 mag 1.468 off 0.964 px-after   11.5 | lr 6.48e-05 | 25.7 min
+rot_2deg: rot 3.09->2.11° trans 0.00->0.12cm | rot_5deg: rot 7.43->3.43° trans 0.00->0.17cm | trans_2cm: rot 0.00->0.13° trans 3.16->3.05cm | train_dist: rot 0.77->0.74° trans 0.92->1.02cm | val px 10.6 (best)
+step  14100 | loss 2.710 mag 1.508 off 0.979 px-after   11.6 | lr 6.28e-05 | 25.9 min
+step  14200 | loss 2.612 mag 1.448 off 0.948 px-after   11.2 | lr 6.09e-05 | 26.1 min
+step  14300 | loss 2.615 mag 1.446 off 0.951 px-after   11.3 | lr 5.89e-05 | 26.3 min
+step  14400 | loss 2.618 mag 1.451 off 0.951 px-after   11.2 | lr 5.70e-05 | 26.5 min
+step  14500 | loss 2.630 mag 1.454 off 0.960 px-after   11.3 | lr 5.51e-05 | 26.6 min
+step  14600 | loss 2.585 mag 1.429 off 0.943 px-after   11.1 | lr 5.33e-05 | 26.8 min
+step  14700 | loss 2.609 mag 1.450 off 0.944 px-after   11.2 | lr 5.14e-05 | 27.0 min
+step  14800 | loss 2.594 mag 1.437 off 0.940 px-after   11.3 | lr 4.96e-05 | 27.2 min
+step  14900 | loss 2.595 mag 1.441 off 0.942 px-after   11.1 | lr 4.78e-05 | 27.3 min
+step  15000 | loss 2.612 mag 1.445 off 0.950 px-after   11.4 | lr 4.61e-05 | 27.5 min
+step  15100 | loss 2.640 mag 1.461 off 0.957 px-after   11.6 | lr 4.44e-05 | 27.7 min
+step  15200 | loss 2.616 mag 1.448 off 0.952 px-after   11.3 | lr 4.27e-05 | 27.9 min
+step  15300 | loss 2.667 mag 1.474 off 0.973 px-after   11.4 | lr 4.10e-05 | 28.1 min
+step  15400 | loss 2.581 mag 1.424 off 0.942 px-after   11.2 | lr 3.93e-05 | 28.3 min
+step  15500 | loss 2.621 mag 1.449 off 0.958 px-after   11.1 | lr 3.77e-05 | 28.4 min
+step  15600 | loss 2.522 mag 1.381 off 0.930 px-after   11.0 | lr 3.61e-05 | 28.6 min
+step  15700 | loss 2.661 mag 1.471 off 0.973 px-after   11.3 | lr 3.46e-05 | 28.8 min
+step  15800 | loss 2.577 mag 1.422 off 0.941 px-after   11.2 | lr 3.30e-05 | 29.0 min
+step  15900 | loss 2.705 mag 1.502 off 0.983 px-after   11.5 | lr 3.16e-05 | 29.1 min
+step  16000 | loss 2.538 mag 1.404 off 0.925 px-after   11.0 | lr 3.01e-05 | 29.3 min
+rot_2deg: rot 3.09->2.04° trans 0.00->0.11cm | rot_5deg: rot 7.43->3.50° trans 0.00->0.19cm | trans_2cm: rot 0.00->0.04° trans 3.16->3.11cm | train_dist: rot 0.77->0.62° trans 0.92->0.93cm | val px 10.8
+step  16100 | loss 2.544 mag 1.395 off 0.937 px-after   11.0 | lr 2.86e-05 | 29.6 min
+step  16200 | loss 2.564 mag 1.414 off 0.940 px-after   11.0 | lr 2.72e-05 | 29.8 min
+step  16300 | loss 2.619 mag 1.440 off 0.961 px-after   11.4 | lr 2.59e-05 | 29.9 min
+step  16400 | loss 2.659 mag 1.463 off 0.975 px-after   11.5 | lr 2.45e-05 | 30.1 min
+step  16500 | loss 2.569 mag 1.413 off 0.943 px-after   11.1 | lr 2.32e-05 | 30.3 min
+step  16600 | loss 2.612 mag 1.445 off 0.952 px-after   11.2 | lr 2.19e-05 | 30.5 min
+step  16700 | loss 2.604 mag 1.441 off 0.953 px-after   11.0 | lr 2.07e-05 | 30.7 min
+step  16800 | loss 2.663 mag 1.473 off 0.975 px-after   11.2 | lr 1.95e-05 | 30.8 min
+step  16900 | loss 2.555 mag 1.407 off 0.936 px-after   11.0 | lr 1.83e-05 | 31.0 min
+step  17000 | loss 2.688 mag 1.490 off 0.981 px-after   11.3 | lr 1.72e-05 | 31.2 min
+step  17100 | loss 2.575 mag 1.417 off 0.947 px-after   11.0 | lr 1.61e-05 | 31.4 min
+step  17200 | loss 2.612 mag 1.439 off 0.957 px-after   11.2 | lr 1.50e-05 | 31.6 min
+step  17300 | loss 2.555 mag 1.405 off 0.940 px-after   10.9 | lr 1.40e-05 | 31.8 min
+step  17400 | loss 2.553 mag 1.404 off 0.936 px-after   11.1 | lr 1.30e-05 | 32.0 min
+step  17500 | loss 2.584 mag 1.425 off 0.948 px-after   11.0 | lr 1.20e-05 | 32.1 min
+step  17600 | loss 2.565 mag 1.417 off 0.939 px-after   10.9 | lr 1.11e-05 | 32.3 min
+step  17700 | loss 2.528 mag 1.395 off 0.928 px-after   10.7 | lr 1.02e-05 | 32.5 min
+step  17800 | loss 2.662 mag 1.474 off 0.972 px-after   11.3 | lr 9.32e-06 | 32.7 min
+step  17900 | loss 2.578 mag 1.431 off 0.935 px-after   11.1 | lr 8.50e-06 | 32.8 min
+step  18000 | loss 2.608 mag 1.439 off 0.959 px-after   11.0 | lr 7.72e-06 | 33.0 min
+rot_2deg: rot 3.09->2.02° trans 0.00->0.12cm | rot_5deg: rot 7.43->3.32° trans 0.00->0.21cm | trans_2cm: rot 0.00->0.03° trans 3.16->3.10cm | train_dist: rot 0.77->0.63° trans 0.92->0.94cm | val px 10.4 (best)
+step  18100 | loss 2.564 mag 1.409 off 0.947 px-after   10.8 | lr 6.97e-06 | 33.3 min
+step  18200 | loss 2.575 mag 1.420 off 0.940 px-after   11.2 | lr 6.26e-06 | 33.5 min
+step  18300 | loss 2.575 mag 1.410 off 0.949 px-after   11.3 | lr 5.59e-06 | 33.7 min
+step  18400 | loss 2.524 mag 1.384 off 0.930 px-after   10.9 | lr 4.96e-06 | 33.9 min
+step  18500 | loss 2.555 mag 1.409 off 0.940 px-after   10.8 | lr 4.36e-06 | 34.0 min
+step  18600 | loss 2.527 mag 1.386 off 0.932 px-after   10.9 | lr 3.80e-06 | 34.2 min
+step  18700 | loss 2.607 mag 1.431 off 0.960 px-after   11.2 | lr 3.28e-06 | 34.4 min
+step  18800 | loss 2.617 mag 1.437 off 0.968 px-after   11.1 | lr 2.79e-06 | 34.6 min
+step  18900 | loss 2.552 mag 1.408 off 0.932 px-after   11.0 | lr 2.35e-06 | 34.7 min
+step  19000 | loss 2.552 mag 1.403 off 0.940 px-after   10.9 | lr 1.94e-06 | 34.9 min
+step  19100 | loss 2.604 mag 1.433 off 0.957 px-after   11.1 | lr 1.57e-06 | 35.1 min
+step  19200 | loss 2.517 mag 1.391 off 0.919 px-after   10.8 | lr 1.24e-06 | 35.3 min
+step  19300 | loss 2.571 mag 1.415 off 0.943 px-after   11.1 | lr 9.53e-07 | 35.5 min
+step  19400 | loss 2.584 mag 1.431 off 0.943 px-after   11.0 | lr 7.00e-07 | 35.6 min
+step  19500 | loss 2.522 mag 1.388 off 0.925 px-after   10.9 | lr 4.86e-07 | 35.8 min
+step  19600 | loss 2.596 mag 1.433 off 0.951 px-after   11.1 | lr 3.11e-07 | 36.0 min
+step  19700 | loss 2.586 mag 1.427 off 0.945 px-after   11.2 | lr 1.75e-07 | 36.2 min
+step  19800 | loss 2.501 mag 1.376 off 0.918 px-after   10.8 | lr 7.79e-08 | 36.4 min
+step  19900 | loss 2.621 mag 1.452 off 0.960 px-after   11.0 | lr 1.95e-08 | 36.5 min
+step  20000 | loss 2.565 mag 1.409 off 0.945 px-after   11.0 | lr 0.00e+00 | 36.7 min
+rot_2deg: rot 3.09->2.01° trans 0.00->0.12cm | rot_5deg: rot 7.43->3.34° trans 0.00->0.20cm | trans_2cm: rot 0.00->0.03° trans 3.16->3.09cm | train_dist: rot 0.77->0.62° trans 0.92->0.94cm | val px 10.5
+
+best checkpoint: step 18000 (val px 10.4); full validation:
+
+Pose error before -> after correction (median; 'avg' = predictions averaged over 3 frames of the episode)
+condition    rot before   after     avg | trans before   after     avg | px before     avg | |e_r-ê_r| median-pred
+clean             0.00°   0.03°   0.03° |      0.00 cm  0.05cm  0.05cm |       0.0     0.2 |     0.25°       0.81°
+rot_0.5deg        0.78°   0.60°   0.59° |      0.00 cm  0.07cm  0.07cm |       3.2     2.9 |     0.38°       0.27°
+rot_1deg          1.52°   1.12°   1.11° |      0.00 cm  0.09cm  0.09cm |       6.5     5.1 |     0.68°       0.80°
+rot_2deg          3.09°   2.05°   2.02° |      0.00 cm  0.12cm  0.12cm |      13.9     9.3 |     1.24°       2.39°
+rot_5deg          7.43°   3.36°   3.32° |      0.00 cm  0.21cm  0.21cm |      32.2    15.0 |     2.05°       7.14°
+rot_10deg        14.29°   4.77°   4.69° |      0.00 cm  0.28cm  0.28cm |      60.2    20.8 |     2.97°      14.12°
+trans_0.5cm       0.00°   0.03°   0.03° |      0.77 cm  0.78cm  0.78cm |       2.1     2.2 |     0.25°       0.81°
+trans_1cm         0.00°   0.03°   0.03° |      1.53 cm  1.52cm  1.51cm |       4.0     4.0 |     0.25°       0.81°
+trans_2cm         0.00°   0.03°   0.03° |      3.16 cm  3.09cm  3.10cm |       8.6     8.3 |     0.26°       0.81°
+trans_5cm         0.00°   0.06°   0.06° |      7.78 cm  7.58cm  7.58cm |      20.4    18.6 |     0.36°       0.81°
+trans_10cm        0.00°   0.39°   0.44° |     16.35 cm 14.76cm 14.73cm |      43.1    30.9 |     1.41°       0.81°
+train_dist        0.77°   0.65°   0.63° |      0.92 cm  0.95cm  0.94cm |       8.4     6.6 |     0.90°       2.29°
+b4_dist           2.25°   1.47°   1.46° |      2.13 cm  2.15cm  2.14cm |      13.9    10.0 |     1.16°       2.66°
+
+sigma_hat = a * e_hat (fitted on b4_dist validation groups; out-of-fold RMSE vs the e/1.6 rule):
+  t: a = 0.849 | OOF RMSE fit 1.806 vs e/1.6 1.810
+  r: a = 0.532 | OOF RMSE fit 1.382 vs e/1.6 1.426
+
+saved: /content/drive/MyDrive/campose/team_setup/pose_regressor/regressor_early/pose_regressor.pt | regressor_report.csv / .json

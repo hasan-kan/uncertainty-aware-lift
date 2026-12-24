@@ -1,0 +1,44 @@
+[robosuite WARNING] No private macro file found! (macros.py:57)
+[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)
+[robosuite WARNING] To setup, run: python /content/CamPoseOpensource/robosuite_source/robosuite/scripts/setup_macros.py (macros.py:59)
+[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:34)
+[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly, otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:44)
+[render] a camera 15 cm away gives the same image (mean abs diff 0.004): leftover memory, not a render with MSAA -> retrying with MSAA off
+WARNING: OpenGL error 0x502 in or before mjr_makeContext
+
+[render] NVIDIA Corporation / NVIDIA L4/PCIe/SSE2 | MSAA off | test frames mean 212.2, std 63.0, differ by 36.1 between cameras
+[cache] val: reusing /content/pose_regressor_cache/val_300x3.npz (900 frames)
+
+=== 1. Rendering ===
+renderer: NVIDIA Corporation / NVIDIA L4/PCIe/SSE2 | 0.93 ms per frame (this process, 30 fresh frames)
+validation cache: {'frames': 900, 'mean_brightness': 195.01, 'median_pixel_std': 66.17, 'frac_blank': 0.0, 'frac_unique': 1.0, 'within_group_absdiff': 8.582, 'between_group_absdiff': 56.7}
+fresh probe frames: {'frames': 30, 'mean_brightness': 193.26, 'median_pixel_std': 66.62, 'frac_blank': 0.0, 'frac_unique': 1.0, 'within_group_absdiff': None, 'between_group_absdiff': 59.09}
+frames saved: /content/drive/MyDrive/campose/team_setup/pose_regressor/regressor_early/diagnose/diagnose_frames.png (rows = 2 episodes x 3 timesteps; open it and check the scene is visible)
+verdict: OK: frames are distinct, non-blank images
+training cache /content/pose_regressor_cache/train_20000_imgs.npy (first 600 frames): {'frames': 600, 'mean_brightness': 197.2, 'median_pixel_std': 66.33, 'frac_blank': 0.0, 'frac_unique': 1.0, 'within_group_absdiff': 9.049, 'between_group_absdiff': 53.478}
+training-cache verdict: OK: frames are distinct, non-blank images
+
+=== 2. Does the model use the image? (same supplied poses; only the image differs) ===
+Pose error after correction (median, 3-frame average). 'before' = no correction.
+condition   | rot before   real shuffled  black | trans before   real shuffled  black
+rot_2deg    |      3.09°  2.02°    4.17°  6.21° |      0.00 cm   0.12     0.57   2.12
+rot_5deg    |      7.43°  3.32°    6.82°  8.28° |      0.00 cm   0.21     0.33   0.65
+rot_10deg   |     14.29°  4.69°    8.63° 10.50° |      0.00 cm   0.28     0.34   0.39
+trans_2cm   |      0.00°  0.03°    1.25°  4.69° |      3.16 cm   3.10     3.61   4.31
+trans_5cm   |      0.00°  0.06°    1.80°  4.81° |      7.78 cm   7.58     7.30   8.00
+trans_10cm  |      0.00°  0.44°    3.04°  4.89° |     16.35 cm  14.73    14.97  15.69
+train_dist  |      0.77°  0.63°    3.80°  5.56° |      0.92 cm   0.94     2.53   3.61
+b4_dist     |      2.25°  1.46°    4.26°  6.05° |      2.13 cm   2.14     3.02   3.78
+
+Magnitude head (RQ4), mean |ê - e| on train_dist / b4_dist: real | shuffled | black | median-pred
+  train_dist rot   0.90° |  3.58° |  3.65° |  2.29°
+  train_dist trans  2.50cm |  4.84cm |  7.10cm |  2.74cm
+  b4_dist    rot   1.16° |  3.79° |  3.54° |  2.66°
+  b4_dist    trans  2.26cm |  4.06cm |  6.26cm |  2.63cm
+
+Output change when only the image changes (train_dist; 0 = ignores the image, ~1 = as large as the normal variation between samples):
+  offset head: shuffled 2.476, black 3.407 | magnitude head: shuffled 2.045, black 3.178
+  spread across the 3 frames of one episode: 0.087
+verdict: uses the image
+
+saved: /content/drive/MyDrive/campose/team_setup/pose_regressor/regressor_early/diagnose/diagnose.json | diagnose_ablation.csv | diagnose_frames.png

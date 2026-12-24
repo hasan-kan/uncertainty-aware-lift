@@ -17,8 +17,9 @@ learns to read that disagreement.
 - Code: [`policy_robosuite/pose_regressor.py`](https://github.com/madinansar/CamPoseOpensource/blob/b3-pose-noise/policy_robosuite/pose_regressor.py)
   in the fork (branch `b3-pose-noise`), with 42 CPU unit tests in `policy_robosuite/tests/`.
   `PoseCorrector(path).estimate(frames, supplied_c2w)` returns the corrected pose and σ̂ for one episode.
-- Notebook: [`pose_regressor_colab.ipynb`](pose_regressor_colab.ipynb) (Colab, L4): renders the frames, trains,
-  reports and runs the diagnostic below. Kaggle is not used: its OpenGL returned garbage frames, so the earlier
+- Notebook: [`pose_regressor_colab.ipynb`](pose_regressor_colab.ipynb) (Colab, L4), saved with the outputs of
+  the run reported here (render check, training progress, results table, diagnostic and frame grids): renders the
+  frames, trains, reports and runs the diagnostic below. Raw logs: `results/train.log`, `results/diagnose/diagnose.log`. Kaggle is not used: its OpenGL returned garbage frames, so the earlier
   Kaggle runs learned from the poses alone and are discarded.
 - Trained weights (55 MB, not in git): `campose/team_setup/pose_regressor/regressor_early/pose_regressor.pt` on
   Madina's Drive; ask for access.
