@@ -1,0 +1,14 @@
+{
+  "seed": 1,
+  "start_from_scratch": true,
+  "train_epochs": 20000,
+  "renderer": "osmesa",
+  "smoke_test": false,
+  "noise_seed": 1234,
+  "clean_prob": 0.25,
+  "max_translation_cm": 5.0,
+  "max_rotation_deg": 5.0,
+  "train_batch_size": 70,
+  "save_every": 250,
+  "rollout_steps": 150
+}

@@ -1,5 +1,6 @@
-"""Altay single-GPU entry points for resuming B4 ACT."""
+"""Altay single-GPU entry points for B4 ACT training."""
 import argparse
+import fcntl
 import hashlib
 import json
 import math
@@ -54,7 +55,7 @@ def digest(path):
 
 def args_for(cfg):
     return argparse.Namespace(
-        seed=0, policy_class="act", num_episodes=200, action_dim=7, obs_dim=9,
+        seed=cfg.get("seed", 0), policy_class="act", num_episodes=200, action_dim=7, obs_dim=9,
         dataset_path=str(DEMO_PATH), camera_poses_dir=str(POLICY_DIR / "camera_poses"),
         train_poses_file="train_cameras.json", pose_files=["train_cameras.json"],
         use_plucker=True, use_cam_pose=False, default_cam=False, num_side_cam=1, n=3, m=1,
@@ -72,7 +73,12 @@ def draw_episode_noise(cfg, epoch, demo_id):
     # The draw changes between epochs and stays fixed across frames/views for this demo in an epoch.
     rng = np.random.default_rng([cfg["noise_seed"], epoch, demo_id])
     maxima = [cfg["max_translation_cm"], cfg["max_rotation_deg"]]
-    sigmas = np.zeros(2) if rng.random() < cfg["clean_prob"] else rng.uniform(0, maxima)
+    if rng.random() < cfg["clean_prob"]:
+        sigmas = np.zeros(2)
+    elif cfg.get("sigma_distribution", "uniform") == "loguniform":
+        sigmas = np.exp(rng.uniform(np.log(cfg["sigma_log_min"]), np.log(maxima)))
+    else:
+        sigmas = rng.uniform(0, maxima)
     return sigmas, rng.standard_normal(3), rng.standard_normal(3)
 
 def perturb_camera(true_cam_to_world, base_to_world_rotation, sigmas, z_t, z_r):
@@ -149,12 +155,17 @@ def batch_size(cfg):
     return cfg["smoke_batch_size"] if cfg["smoke_test"] else cfg["train_batch_size"]
 
 def checkpoint_signature(cfg):
-    return {
+    signature = {
         **{key: cfg[key] for key in ("smoke_test", "noise_seed", "clean_prob",
                                      "max_translation_cm", "max_rotation_deg")},
         "batch_size": batch_size(cfg),
-        "seed": 0, "sigma_units": list(SIGMA_UNITS), "reference_sha": REFERENCE_SHA,
+        "seed": cfg.get("seed", 0), "sigma_units": list(SIGMA_UNITS), "reference_sha": REFERENCE_SHA,
     }
+    if cfg.get("sigma_distribution", "uniform") == "loguniform":
+        signature.update(sigma_distribution="loguniform", sigma_log_min=cfg["sigma_log_min"])
+    if "init_b2_sha256" in cfg:
+        signature["init_b2_sha256"] = cfg["init_b2_sha256"]
+    return signature
 
 def read_checkpoint(path, cfg):
     import torch
@@ -177,23 +188,28 @@ def check_rgb(image, stage):
 
 
 def latest_checkpoint(cfg):
+    fresh_run = cfg.get("start_from_scratch", False)
+    paths = [path for path in (STORAGE / "checkpoint.pt", *SLOTS) if path.is_file()]
+    if fresh_run and not paths:
+        return None, None
+    minimum_epoch = 1 if fresh_run else FIRST_EPOCH
     best = None
     source = None
-    for path in (STORAGE / "checkpoint.pt", *SLOTS):
-        if not path.is_file():
-            continue
+    for path in paths:
         try:
             checkpoint = read_checkpoint(path, cfg)
         except (EOFError, OSError, RuntimeError, pickle.UnpicklingError) as error:
             print(f"Could not read {path.name} ({error}); checking other saved copies.", flush=True)
             continue
         epoch = checkpoint["epoch"]
-        if epoch < FIRST_EPOCH or checkpoint["updates"] != 3 * epoch or "optimizer" not in checkpoint:
+        if epoch < minimum_epoch or checkpoint["updates"] != 3 * epoch or "optimizer" not in checkpoint:
             raise ValueError(f"{path.name} is not a compatible long-run B4 checkpoint at epoch {epoch}.")
         if best is None or epoch > best["epoch"]:
             best, source = checkpoint, path
         del checkpoint
     if best is None:
+        if fresh_run:
+            raise FileNotFoundError(f"Checkpoint files exist but none is readable in {STORAGE}.")
         raise FileNotFoundError(f"No readable B4 continuation checkpoint in {STORAGE}. Copy the 11,750 epoch Colab checkpoint to checkpoint.pt.")
     return best, source
 
@@ -215,19 +231,22 @@ def save_progress(slot, cfg, policy, optimizer, stats, epoch, updates):
         "optimizer": optimizer.state_dict(), "stats": stats, "epoch": epoch, "updates": updates,
     }, temporary)
     temporary.replace(slot)
-    if epoch in (18_000, 19_000, 20_000):
+    if epoch in cfg.get("snapshot_epochs", (18_000, 19_000, 20_000)):
         copy_checkpoint(slot, STORAGE / f"epoch_{epoch}.pt")
     print(f"Checkpoint saved: epoch {epoch}, update {updates} → {slot.name}", flush=True)
 
 
-def train(cfg, check_only=False):
+def train(cfg, check_only=False, initialize=None, record_epoch=None):
     import torch
     from models.act import ACTPolicy
     from utils import set_seed
 
     saved, source = latest_checkpoint(cfg)
-    start_epoch, updates, stats = saved["epoch"], saved["updates"], saved["stats"]
-    print(f"Loaded {source.name}: epoch {start_epoch}, update {updates}", flush=True)
+    if saved is None:
+        start_epoch, updates = 0, 0
+    else:
+        start_epoch, updates = saved["epoch"], saved["updates"]
+        print(f"Loaded {source.name}: epoch {start_epoch}, update {updates}", flush=True)
     if not check_only and start_epoch >= cfg["train_epochs"]:
         print(f"Target {cfg['train_epochs']} already reached. Set TRAIN_EPOCHS higher to continue.", flush=True)
         return
@@ -237,27 +256,38 @@ def train(cfg, check_only=False):
     env = build_env(args)
     try:
         from OpenGL import GL
-        loader, _ = make_training_data(cfg, args, env)
+        loader, stats = make_training_data(cfg, args, env)
         policy = ACTPolicy(args).cuda().train()
         optimizer = policy.configure_optimizers()
-        policy.load_state_dict(saved["model"])
-        optimizer.load_state_dict(saved["optimizer"])
-        del saved
-        print(f"Resumed B4 at epoch {start_epoch}, update {updates}.", flush=True)
+        if saved is None:
+            if initialize is None:
+                print(f"Starting B4 seed {args.seed} from scratch at epoch 0, update 0.", flush=True)
+            else:
+                initialize(policy, args, loader, stats)
+        else:
+            policy.load_state_dict(saved["model"])
+            optimizer.load_state_dict(saved["optimizer"])
+            stats = saved["stats"]
+            del saved
+            print(f"Resumed B4 at epoch {start_epoch}, update {updates}.", flush=True)
         next_slot = 1 if source == SLOTS[0] else 0
         run_until = start_epoch + 1 if check_only else cfg["train_epochs"]
         started = time.monotonic()
         for epoch in range(start_epoch, run_until):
+            epoch_started = time.monotonic()
             set_seed(args.seed + epoch)
             loader.dataset.epoch = epoch
             if GL.glCheckFramebufferStatus(GL.GL_FRAMEBUFFER) != GL.GL_FRAMEBUFFER_COMPLETE:
                 env.reset()
             losses = []
+            metric_batches = []
+            metric_samples = 0
             for batch_number, batch in enumerate(loader, start=1):
                 sigmas = batch.pop("pose_sigmas")
                 check_rgb(batch["image"], stage=f"{cfg['renderer']} epoch {epoch + 1}, batch {batch_number}")
                 optimizer.zero_grad(set_to_none=True)
-                loss = policy(model_input(batch, sigmas))["loss"]
+                terms = policy(model_input(batch, sigmas))
+                loss = terms["loss"]
                 if not torch.isfinite(loss).item():
                     raise RuntimeError("ACT loss is nonfinite.")
                 loss.backward()
@@ -270,11 +300,27 @@ def train(cfg, check_only=False):
                     print(f"ALTAY CHECK PASS: batch {batch_size(cfg)}, loss {loss.item():.4f}, "
                           f"peak allocated GPU memory {allocated:.1f} GiB.", flush=True)
                     return
+                if record_epoch is not None:
+                    metric_batches.append(torch.stack((
+                        terms["l1"].detach(), terms["kl"].detach(),
+                        (sigmas == 0).all(dim=1).sum(), sigmas[:, 0].sum(), sigmas[:, 1].sum(),
+                    )))
+                    metric_samples += sigmas.shape[0]
 
             done = epoch + 1
             eta = (time.monotonic() - started) / (done - start_epoch) * (run_until - done) / 3600
-            print(f"epoch {done}: {updates} total updates, mean loss={sum(losses) / len(losses):.4f}, "
+            mean_loss = sum(losses) / len(losses)
+            print(f"epoch {done}: {updates} total updates, mean loss={mean_loss:.4f}, "
                   f"ETA {eta:.2f} h", flush=True)
+            if record_epoch is not None:
+                l1, kl, clean, sigma_t, sigma_r = torch.stack(metric_batches).sum(dim=0).tolist()
+                record_epoch({
+                    "epoch": done, "optimizer_updates": updates, "mean_training_loss": mean_loss,
+                    "mean_l1": l1 / len(losses), "mean_kl": kl / len(losses),
+                    "learning_rate": optimizer.param_groups[0]["lr"], "clean_fraction": clean / metric_samples,
+                    "mean_sigma_t_cm": sigma_t / metric_samples, "mean_sigma_r_deg": sigma_r / metric_samples,
+                    "epoch_seconds": time.monotonic() - epoch_started,
+                })
             if done % cfg["save_every"] == 0 or done == run_until:
                 save_progress(SLOTS[next_slot], cfg, policy, optimizer, stats, done, updates)
                 next_slot = 1 - next_slot
@@ -290,8 +336,9 @@ def main():
     cfg = json.loads((HERE / "b4_config.json").read_text())
     if cfg["renderer"] not in ("egl", "osmesa"):
         raise ValueError("RENDERER must be egl or osmesa.")
-    if not FIRST_EPOCH < cfg["train_epochs"] <= 20_000:
-        raise ValueError("TRAIN_EPOCHS must be higher than 11,750 and at most 20,000.")
+    minimum_target = 1 if cfg.get("start_from_scratch", False) else FIRST_EPOCH + 1
+    if not minimum_target <= cfg["train_epochs"] <= 20_000:
+        raise ValueError(f"TRAIN_EPOCHS must be between {minimum_target:,} and 20,000.")
     if not DEMO_PATH.is_file() or digest(DEMO_PATH) != DEMO_SHA256:
         raise ValueError(f"Original HDF5 missing or checksum mismatch: {DEMO_PATH}")
     os.environ.update(MUJOCO_EGL_DEVICE_ID="0",
@@ -302,7 +349,12 @@ def main():
     if not torch.cuda.is_available():
         raise RuntimeError("The allocated Slurm job cannot see a CUDA GPU.")
     print(f"Altay GPU: {torch.cuda.get_device_name(0)}, PyTorch {torch.__version__}", flush=True)
-    train(cfg, check_only=(command == "check"))
+    if command == "check":
+        train(cfg, check_only=True)
+    else:
+        with (STORAGE / ".train.lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            train(cfg)
 
 
 if __name__ == "__main__":

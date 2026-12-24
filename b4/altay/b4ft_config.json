@@ -1,0 +1,18 @@
+{
+  "seed": 0,
+  "start_from_scratch": true,
+  "init_b2_sha256": "587648bb0db8986916a62e0d0437fcf47ccfafea35176167734077696b1b8724",
+  "train_epochs": 3000,
+  "renderer": "osmesa",
+  "smoke_test": false,
+  "noise_seed": 1234,
+  "clean_prob": 0.3,
+  "sigma_distribution": "loguniform",
+  "sigma_log_min": 0.1,
+  "max_translation_cm": 5.0,
+  "max_rotation_deg": 5.0,
+  "train_batch_size": 70,
+  "save_every": 250,
+  "snapshot_epochs": [2500, 2750, 3000],
+  "rollout_steps": 150
+}
