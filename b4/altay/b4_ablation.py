@@ -27,6 +27,15 @@ CONTRASTS = {
     "plucker_rotation": ("clean", "rotation_zero_sigma"),
     "sigma_rotation": ("rotation_zero_sigma", "rotation_correct_sigma"),
 }
+MAP_CONTROL_CONDITIONS = {
+    "clean": ("clean", "clean"),
+    "wrong_cam": ("wrong_cam", "clean"),
+    "zero_map": ("zero_map", "clean"),
+}
+MAP_CONTROL_CONTRASTS = {
+    "wrong_cam": ("clean", "wrong_cam"),
+    "zero_map": ("clean", "zero_map"),
+}
 
 
 def write_csv(path, header, rows):
@@ -38,7 +47,7 @@ def write_csv(path, header, rows):
     temporary.replace(path)
 
 
-def write_results(output, reports):
+def write_results(output, reports, conditions, contrasts):
     rollouts = [
         (report["episode"], name, result["success"], result["steps"], result["max_reward"])
         for report in reports for name, result in report["rollouts"].items()
@@ -51,13 +60,13 @@ def write_results(output, reports):
     write_csv(output / "ablation_first_frame.csv", ("episode", "contrast", "normalized_action_mae"), probes)
 
     rows = []
-    for name in CONDITIONS:
+    for name in conditions:
         successes = sum(report["rollouts"][name]["success"] for report in reports)
         rows.append((name, successes, len(reports), successes / len(reports)))
     write_csv(output / "ablation_summary.csv", ("condition", "success_count", "rollouts", "success_rate"), rows)
 
     paired = []
-    for name, (baseline, treatment) in CONTRASTS.items():
+    for name, (baseline, treatment) in contrasts.items():
         deltas = [report["first_action_chunk_mae"][name] for report in reports]
         wins = losses = 0
         for report in reports:
@@ -73,7 +82,21 @@ def write_results(output, reports):
     ), paired)
 
 
-def evaluate(cfg, checkpoint_path, episodes, output):
+def supplied_poses(poses, episode, map_controls):
+    import numpy as np
+
+    if map_controls:
+        # Match B3ft: take the ray map from camera (k + 50) modulo the test split size.
+        # The reference evaluator maps a missing pose to six zero Plücker channels.
+        return {"clean": poses[episode], "wrong_cam": poses[(episode + 50) % len(poses)], "zero_map": None}
+
+    rng = np.random.default_rng([1234, episode])
+    z_t, z_r = rng.standard_normal(3), rng.standard_normal(3)
+    return {name: b4.perturb_camera(poses[episode], np.eye(3), sigmas, z_t, z_r)
+            for name, sigmas in NOISE.items()}
+
+
+def evaluate(cfg, checkpoint_path, episodes, output, map_controls=False):
     import numpy as np
     import torch
     from colab_b4_rgb_recovery import raw_rgb_is_usable
@@ -103,6 +126,8 @@ def evaluate(cfg, checkpoint_path, episodes, output):
     args = b4.args_for(cfg)
     args.pose_files = ["test_cameras.json"]
     args.eval_max_steps = 150
+    conditions = MAP_CONTROL_CONDITIONS if map_controls else CONDITIONS
+    contrasts = MAP_CONTROL_CONTRASTS if map_controls else CONTRASTS
     set_seed(args.seed)
     env = b4.build_env(args)
     try:
@@ -128,18 +153,16 @@ def evaluate(cfg, checkpoint_path, episodes, output):
         for episode in range(episodes):
             saved = episode_dir / f"{episode:03d}.json"
             if saved.is_file():
-                reports.append(json.loads(saved.read_text()))
+                report = json.loads(saved.read_text())
+                if report["rollouts"].keys() != conditions.keys() or report["first_action_chunk_mae"].keys() != contrasts.keys():
+                    raise ValueError(f"{saved} uses different conditions. Choose a separate --output-dir.")
+                reports.append(report)
                 continue
 
-            rng = np.random.default_rng([1234, episode])
-            z_t, z_r = rng.standard_normal(3), rng.standard_normal(3)
-            supplied = {
-                name: b4.perturb_camera(poses[episode], np.eye(3), sigmas, z_t, z_r)
-                for name, sigmas in NOISE.items()
-            }
+            supplied = supplied_poses(poses, episode, map_controls)
             report = {"episode": episode, "rollouts": {}, "first_action_chunk_mae": {}}
             initial_state = initial_rgb = None
-            for condition, (pose_name, sigma_name) in CONDITIONS.items():
+            for condition, (pose_name, sigma_name) in conditions.items():
                 set_seed(episode)
                 evaluator.episode, evaluator.condition = episode, condition
                 evaluator.first_rgb = evaluator.first_state = None
@@ -150,20 +173,22 @@ def evaluate(cfg, checkpoint_path, episodes, output):
                     nominal = predict(observation, sigmas)
                     if condition == "clean" and not report["first_action_chunk_mae"]:
                         image = observation["image"]
-                        images = {name: evaluator.alternate_image(supplied[name]).to(image)
-                                  for name in ("translation_5cm", "rotation_5deg")}
-                        for alternate in images.values():
+                        images = {name: evaluator.alternate_image(pose).to(image)
+                                  for name, pose in supplied.items() if name != "clean"}
+                        for name, alternate in images.items():
                             if not torch.equal(alternate[:, :, :3], image[:, :, :3]):
                                 raise RuntimeError("The same-frame probe changed RGB.")
                             if torch.equal(alternate[:, :, 3:], image[:, :, 3:]):
                                 raise RuntimeError("The Plücker perturbation did not change the ray map.")
+                            if name == "zero_map" and torch.count_nonzero(alternate[:, :, 3:]).item():
+                                raise RuntimeError("The zero-map probe produced nonzero Plücker channels.")
                         actions = {"clean": nominal}
-                        for name, (ray_name, input_name) in CONDITIONS.items():
+                        for name, (ray_name, input_name) in conditions.items():
                             if name != "clean":
                                 actions[name] = predict({**observation, "image": images[ray_name]}, NOISE[input_name])
                         report["first_action_chunk_mae"] = {
                             name: (actions[baseline] - actions[treatment]).abs().mean().item()
-                            for name, (baseline, treatment) in CONTRASTS.items()
+                            for name, (baseline, treatment) in contrasts.items()
                         }
                     return nominal
 
@@ -185,7 +210,7 @@ def evaluate(cfg, checkpoint_path, episodes, output):
             temporary.replace(saved)
             reports.append(report)
             print(f"B4 ablation episode {episode + 1}/{episodes} complete", flush=True)
-        write_results(output, reports)
+        write_results(output, reports, conditions, contrasts)
     finally:
         env.close()
 
@@ -193,7 +218,8 @@ def evaluate(cfg, checkpoint_path, episodes, output):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--episodes", type=int, default=100)
-    parser.add_argument("--output-dir", type=Path, default=b4.HERE / "b4_ablation_20k")
+    parser.add_argument("--map-controls", action="store_true", help="Run clean, wrong_cam, and zero_map as in B3ft.")
+    parser.add_argument("--output-dir", type=Path)
     options = parser.parse_args()
     if not 1 <= options.episodes <= 100:
         parser.error("--episodes must be between 1 and 100")
@@ -206,11 +232,14 @@ def main():
     renderer = cfg["renderer"]
     os.environ.update(MUJOCO_EGL_DEVICE_ID="0", MUJOCO_GL=renderer, PYOPENGL_PLATFORM=renderer)
     sys.path[:0] = [str(b4.POLICY_DIR), str(b4.HERE.parent / "colab")]
-    options.output_dir.mkdir(parents=True, exist_ok=True)
-    with (options.output_dir / ".ablation.lock").open("a") as lock:
+    default_output = b4.HERE / ("b4_map_controls_20k" if options.map_controls else "b4_ablation_20k")
+    output = options.output_dir or default_output
+    output.mkdir(parents=True, exist_ok=True)
+    with (output / ".ablation.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        evaluate(cfg, checkpoint, options.episodes, options.output_dir)
-    print(f"B4 ABLATION COMPLETE: {options.episodes} episodes, {len(CONDITIONS) * options.episodes} rollouts", flush=True)
+        evaluate(cfg, checkpoint, options.episodes, output, map_controls=options.map_controls)
+    count = len(MAP_CONTROL_CONDITIONS if options.map_controls else CONDITIONS)
+    print(f"B4 ABLATION COMPLETE: {options.episodes} episodes, {count * options.episodes} rollouts", flush=True)
 
 
 if __name__ == "__main__":
