@@ -1,0 +1,14 @@
+variant,epoch,condition,sigma_t_cm,sigma_r_deg,success_count,rollouts,success_rate
+B4ft,3000,clean,0,0,43,100,0.43
+B4ft,3000,rot_0.5deg,0,0.5,41,100,0.41
+B4ft,3000,rot_1deg,0,1,40,100,0.4
+B4ft,3000,rot_2deg,0,2,39,100,0.39
+B4ft,3000,rot_5deg,0,5,37,100,0.37
+B4ft,3000,rot_10deg,0,10,35,100,0.35
+B4ft,3000,trans_0.5cm,0.5,0,43,100,0.43
+B4ft,3000,trans_1cm,1,0,40,100,0.4
+B4ft,3000,trans_2cm,2,0,42,100,0.42
+B4ft,3000,trans_5cm,5,0,45,100,0.45
+B4ft,3000,trans_10cm,10,0,45,100,0.45
+B4ft,3000,wrong_cam,0,0,15,100,0.15
+B4ft,3000,zero_map,0,0,17,100,0.17
