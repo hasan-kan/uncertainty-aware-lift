@@ -103,10 +103,40 @@ With the wrong image the correction fails, so the network compares image and ray
 prior over camera poses. Rendering check: frames are real, distinct images
 ([`diagnose_train_frames.png`](results/diagnose/diagnose_train_frames.png); NVIDIA L4, EGL).
 
+### 5. B2 + correction in rollouts (Lift, 100 held-out test cameras, team noise test)
+
+Notebook with outputs: [`b2_correction_eval.ipynb`](b2_correction_eval.ipynb) (Colab, L4). B2 epoch 20000, one
+checkpoint (100 rollouts per cell); the regressor corrects the pose once per episode, on its first frame. Same
+scenes, cameras and error directions in every column. B3ft is pooled over epochs 2500/2750/3000 (300 rollouts).
+
+| Condition | B2 | **B2 + correction** | B3ft (seed 0, pooled) |
+|---|---|---|---|
+| clean | 62 | **63** | 40.7 |
+| rot 0.5° | 56 | **59** | 42.0 |
+| rot 1° | 56 | **56** | 41.7 |
+| rot 2° | 48 | **52** | 41.0 |
+| rot 5° | 31 | **40** | 39.0 |
+| rot 10° | 20 | **38** | 34.7 |
+| trans 0.5 cm | 62 | **63** | 41.7 |
+| trans 1 cm | 61 | **62** | 40.7 |
+| trans 2 cm | 59 | 56 | 41.0 |
+| trans 5 cm | 47 | 43 | 42.0 |
+| trans 10 cm | 24 | 30 | **44.3** |
+| wrong_cam / zero_map | 7 / 14 | not run | 13.3 / 16.3 |
+
+Success in %. 95% intervals are about ±10 points at 100 rollouts and ±5.5 at 300.
+
+- Correction rescues B2 under rotation error (+9 at 5°, +18 at 10°) and leaves clean episodes alone.
+- B2 + correction beats B3ft clearly up to 2° rotation and 2 cm translation (it keeps B2's ~20-point clean
+  advantage); at rot 5–10° and trans 5 cm the two are within noise.
+- At trans 10 cm B3ft is better (44 vs 30): translation is barely corrected (section 3), and B2 itself is not robust
+  to it. This is the case for a router: B2 + correction for small estimated errors, B3ft for large ones.
+- `pose_correction_log.csv` (Drive, `B2_seed_0/corr/noise_test/`) holds per-episode error before/after correction
+  and σ̂, for an offline router analysis without new rollouts.
+
 ## Status
 
 - Estimation (RQ4) and correction: done, results above.
-- **B2 + correction** in rollouts: evaluation notebook
-  [`colab/b2_correction_eval.ipynb`](https://github.com/madinansar/CamPoseOpensource/blob/b3-pose-noise/colab/b2_correction_eval.ipynb)
-  (fork); results to be added.
+- **B2 + correction** in rollouts: done (section 5, epoch 20000 only; the team pools 18000/19000/20000).
+  Router (B2 + correction vs B3ft by estimated error): to do, offline from the correction log.
 - **B4-estimated**: needs `pose_regressor.pt` + `PoseCorrector` in the B4 eval (σ̂ = `sigma_hat` from `estimate()`).
