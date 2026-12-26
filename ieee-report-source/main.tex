@@ -1,0 +1,906 @@
+% IEEE Conference Template. Main document: main.tex. Compiler: pdfLaTeX.
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={Uncertainty-Aware Camera Conditioning for Robust Manipulation under Camera-Pose Errors},
+  pdfauthor={Mehmet Fuat Karakaya, Madina Alzhanova, Hasan Kan}
+}
+\urlstyle{same}
+\graphicspath{{figures/}}
+
+\title{Uncertainty-Aware Camera Conditioning for Robust
+  Manipulation under Camera-Pose Errors}
+
+\author{\IEEEauthorblockN{Mehmet Fuat Karakaya}
+\IEEEauthorblockA{Istanbul Technical University\\Student ID 150230084}
+\and
+\IEEEauthorblockN{Madina Alzhanova}
+\IEEEauthorblockA{Istanbul Technical University\\Student ID 150220939}
+\and
+\IEEEauthorblockN{Hasan Kan}
+\IEEEauthorblockA{Istanbul Technical University\\Student ID 150220332}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A robot can see a cube clearly and still reach beside it if the camera
+pose supplied to its policy is wrong. We study this failure in randomized
+robosuite Lift by perturbing camera extrinsics while rendering images
+from the true viewpoint. We compare four Action Chunking with Transformers
+(ACT) policies and two approaches to estimating camera error. The final
+test comprises 102,600 rollouts across 300 held-out scenes, three training
+seeds and three checkpoints per seed. With accurate calibration, adding
+camera rays to RGB raises success from 29.1\% to 60.9\%. At noise scales
+of 2\,cm and \(5^\circ\) per axis, the same policy falls to 23.0\%.
+Fine-tuning with pose noise raises success at this setting to 43.6\%,
+at a cost of 13.2 percentage points under exact calibration.
+Giving the fine-tuned policy the noise scales changes average success by
+less than 0.01 points (95\% scene-bootstrap interval, \([-0.9,0.9]\)).
+Correcting the rays using landmarks predicted from the first image
+raises mean success from 38.7\% to 57.4\% across five conditions.
+This gain relies on additional synthetic supervision and fixed workspace
+geometry.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Visuomotor imitation learning, camera calibration, pose uncertainty,
+Pl\"ucker ray maps, robotic manipulation.
+\end{IEEEkeywords}
+
+\section{Project Description}
+
+A camera mounted outside a robot's workspace observes motion in image
+coordinates. The robot must command motion in its own coordinate system.
+For instance, a cube to the right of the gripper in one view may appear
+to its left in another. Camera conditioning helps resolve this ambiguity by
+assigning a three-dimensional ray to each pixel. On randomized Lift,
+Jiang \emph{et al.} report that this information raises the success of
+Action Chunking with Transformers (ACT) from 33.6\% to 60.6\%
+\cite{jiang2026}.
+
+A calibration error changes the rays even when the object is clearly
+visible. This creates a practical question for a robot whose camera may
+have moved since calibration. Should the policy learn to tolerate incorrect
+rays, receive a measure of their uncertainty, or use a new pose estimate
+to rebuild them? We study these choices in a simulated cube-lifting task.
+The simulator lets us vary the supplied pose independently of the camera
+that renders the observation. Fig.~\ref{fig:scene} shows how this choice
+changes the outcome of one grasp \cite{teamfinal}.
+
+\begin{figure*}[t]
+\centering
+\newcommand{\viewframe}[3]{%
+  \begin{minipage}[t]{0.192\textwidth}
+    \centering\sffamily\footnotesize\textbf{#1}\par\smallskip
+    \includegraphics[width=\linewidth]{scene_#2.jpg}\par
+    \smallskip #3
+  \end{minipage}}
+\viewframe{Initial view}{start}{Step 0}\hfill
+\viewframe{B2, exact pose}{exact}{Lift at step 114}\hfill
+\viewframe{B2, noisy pose}{noisy}{No lift by step 150}\hfill
+\viewframe{B3, noisy pose}{tuned}{Lift at step 110}\hfill
+\viewframe{B2, corrected pose}{corrected}{Lift at step 112}
+\caption{All four trials on the first held-out scene start from the same RGB frame (left). The remaining images show step 150, with the first successful
+step below each frame. The three rightmost trials share a pose perturbation
+drawn at \(2\,\mathrm{cm},5^\circ\) per axis. B2 misses the cube, while
+noise fine-tuning (B3) and first-frame correction both recover the grasp.
+We show seed 0 at the middle checkpoints, 19k epochs for B2 and 2k additional
+epochs for B3 \cite{teamfinal}.}
+\label{fig:scene}
+\end{figure*}
+
+We evaluate four research questions on a common set of perturbations.
+\textbf{RQ1} asks at which tested error levels camera conditioning
+performs worse than RGB alone. \textbf{RQ2} asks how noise augmentation
+affects success under accurate and inaccurate calibration.
+\textbf{RQ3} asks whether a policy gains from knowing the noise scales
+when its training data already contain pose errors. \textbf{RQ4} asks
+how well an image reveals pose error and whether estimated scales or
+corrected rays improve closed-loop control. To distinguish these effects,
+we pair policies on the same scenes and measure both task success and
+changes in individual outcomes.
+
+\section{Related Work}
+
+\subsection{Imitation Learning Across Viewpoints}
+
+ACT learns to predict a sequence of actions from a demonstration using
+a conditional variational autoencoder \cite{zhao2023}. Chunking shortens
+the effective decision horizon. The gripper must still move in the
+appropriate direction for the current view. Jiang \emph{et al.} address
+this problem by encoding camera rays alongside visual features
+\cite{jiang2026}. They evaluate ACT, Diffusion Policy and SmolVLA and
+show that conditioning helps when randomized backgrounds remove stable
+visual cues. Their ACT ablations favor separate encoders with late fusion
+over a single projected pose token. We keep this architecture and examine
+the effect of errors in the geometric input.
+
+\subsection{Robustness to Calibration Error}
+
+Domain randomization exposes a model to varied simulated appearances
+during training \cite{tobin2017}. A related source of variation arises
+when calibration determines how two observations align. In SHADOW,
+Lepert \emph{et al.} use calibration to align robot masks for policy
+transfer across embodiments. Adding extrinsic noise at evaluation
+degrades real-robot performance \cite{lepert2025}. Here the discrepancy
+is between an RGB frame and its ray map. This setting lets us vary
+the distribution of that discrepancy during training and separately
+measure the contribution of reporting its scale to the policy.
+
+\subsection{Single-Image Camera Pose Estimation}
+
+The perspective-\(n\)-point problem recovers a camera pose from known
+3D points and their 2D projections \cite{lepetit2009}. DREAM uses a
+network trained on synthetic images to locate robot keypoints, then
+uses intrinsics and joint configuration to estimate camera extrinsics
+from a single frame \cite{lee2020}. Our pose finder predicts projections
+of fixed workspace points, including virtual points above the table.
+Their coordinates are independent of the arm configuration. We use a
+robust fit initialized at the supplied pose and compare two uses of the
+result in ACT. One reports the inferred noise scale, and the other
+changes the rays directly. We also test a separate regressor that
+predicts pose offsets without an explicit correspondence step.
+
+\section{Problem Definition}
+
+Let \(T=(R,t)\in SE(3)\) map camera coordinates to world coordinates,
+with \(t\) in meters, and let \(K\) be the known intrinsic matrix.
+At a decision step \(k\), a single external camera renders the RGB image
+\(I_k\) from the true pose \(T\). An action \(a_k\in\mathbb R^7\)
+specifies three translation increments, three rotation increments and a
+gripper command. The policy predicts \(H=30\) actions at each query.
+
+For a given pair of noise scales \(s=(\sigma_t,\sigma_r)\), draw
+independent \(z_t,z_r\sim\mathcal N(0,I_3)\) once per episode. The
+supplied camera pose \(\widetilde T=(\widetilde R,\widetilde t)\) is
+\begin{align}
+  \widetilde t &= t + 0.01\,\sigma_t z_t,\\
+  \widetilde R &= R\exp\!\left(
+       \left[(\pi/180)\,\sigma_r z_r\right]_\times\right).
+  \label{eq:perturb}
+\end{align}
+Translation acts along world axes and rotation along camera axes.
+The two scales are per-axis standard deviations in centimeters and
+degrees. The realized translation error is
+\(e_t=100\lVert\widetilde t-t\rVert_2\), and the realized rotation
+error \(e_r\) is the angle of \(R^\top\widetilde R\) in degrees.
+Two episodes with the same \(s\) can have different error magnitudes
+and directions.
+
+Write \(G(K,T_g)\) for the ray map computed from geometry pose \(T_g\)
+and \(\mathbf u\) for optional uncertainty inputs. A conditioned policy
+and its closed-loop success probability are
+\begin{align}
+\widehat{\mathbf a}_{k:k+H-1}
+  &=\pi_\theta(I_k,G(K,T_g),\mathbf u), \\
+S_\pi(s) &= \Pr\!\left[\max_{k\le150}
+    (h_k-h_{\rm table})>4\,\mathrm{cm}\mid s\right].
+\label{eq:success}
+\end{align}
+Here \(h_k\) is the cube center height. The probability averages over
+initial scenes, true cameras and perturbations. We train by imitation
+and evaluate differences \(100(S_{\pi_a}-S_{\pi_b})\) in percentage
+points. Each rollout keeps \(T\), \(\widetilde T\) and \(T_g\) fixed.
+Only the initial image is necessarily identical across policies, since
+different actions lead to different later observations.
+
+\section{Methodology}
+
+\subsection{Ray Representation and ACT Policies}
+
+Let \(q_K(p)\) be the unit direction through pixel \(p\) in the renderer's
+camera frame, which looks along its negative \(z\)-axis. With
+\(T_g=(R_g,t_g)\), the implementation stores the Pl\"ucker moment followed
+by the direction \cite{camposecode}.
+\begin{equation}
+ d_p=R_g q_K(p),\qquad G_p(K,T_g)=(t_g\times d_p,\,d_p).
+\end{equation}
+The six ray channels and RGB undergo the same random crop and resizing
+so that each pixel retains its geometry. A convolutional ray encoder and
+an ImageNet-pretrained visual encoder produce feature maps that are
+concatenated channel-wise before action decoding. The ACT model uses
+512-dimensional features, eight attention heads, four encoder layers
+and seven decoder layers. We minimize the mean absolute action error
+with padded targets masked, plus a unit-weight Kullback--Leibler
+penalty on the latent posterior \cite{zhao2023,camposecode}. At test time
+the controller executes each chunk before requesting a new one, giving
+five policy queries per 150-step rollout.
+
+\begin{table}[t]
+\caption{Policy inputs and training in the final test. The raw joint
+state is masked in all variants.}
+\label{tab:variants}
+\centering
+\small
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Policy & Inputs & Training \\
+\midrule
+B1 & RGB & From scratch \\
+B2 & RGB, rays & Exact poses \\
+B3 & RGB, rays & B2 fine-tuned with noise \\
+B4 & RGB, rays, scales & Same schedule as B3 \\
+B2 + finder & RGB, corrected rays & Frozen B2, separate finder \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:variants} distinguishes the policy variants. B1 and B2
+train from scratch. For each training seed, B3 and B4 start from the
+same B2 checkpoint at epoch 20,000. We reset the optimizer and match
+demonstration order, sampled frames, cameras, crops and pose perturbations
+across the two runs \cite{teamfinal}. Each demonstration contributes one
+sample per epoch. With probability 0.30 we keep its exact pose.
+Otherwise, we draw \(\sigma_t\) and \(\sigma_r\) independently from
+log-uniform distributions over \([0.1,5]\) in their respective units.
+This gives more weight to small calibration errors than uniform
+sampling. Only the ray map uses the perturbed pose. The target actions
+and the camera that renders the image retain their original values.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{pose_paths.pdf}
+\caption{Two uses of the same first-frame pose estimate in the final test.
+The upper path converts the discrepancy into two noise scales for B4,
+which still sees the supplied rays. The lower path replaces the rays
+used by B2. Each policy receives a fresh RGB image at every query.
+The pose fit and scale estimates remain fixed for the rollout.}
+\label{fig:paths}
+\end{figure*}
+
+\subsection{Conditioning on Noise Scales}
+
+B4 appends \(\mathbf u=(\sigma_t/5,\sigma_r/5)\) to the state vector,
+with scales expressed numerically in centimeters and degrees.
+The seven joint positions are set to zero before normalization.
+Appending the two scales afterwards keeps them available to the network.
+We widen the state projections in the variational encoder and the policy
+from seven to nine inputs and initialize the two new columns with zeros
+\cite{teamb4,teamfinal}. At initialization the scales have no effect
+on predictions. Training can then adjust their influence.
+
+We evaluate the same B4 weights with the generating scales, half those
+values, twice those values, and estimates from the first image.
+These interventions keep the supplied ray map fixed. For instance,
+at \(5\,\mathrm{cm},10^\circ\), the true normalized input is \((1,2)\).
+The rotation component already exceeds the range seen in training.
+No clipping is applied.
+
+\subsection{Direct Regression of Pose Error}
+
+Our first estimator uses an ImageNet-initialized ResNet-18
+\cite{he2016} adapted to a nine-channel stack of RGB and the supplied
+ray map. One head predicts the two error magnitudes, while a second
+predicts signed translation and rotation offsets. Training combines
+smooth \(L_1\) losses on both outputs with a reprojection penalty weighted
+by 0.02 \cite{teamregressor}. The offset prediction gives a corrected
+pose for a frozen B2. We evaluate this model separately on the earlier
+100-camera suite. Its outputs do not enter the final paired test.
+
+\subsection{Landmark-Based Correction}
+
+The final test uses a second estimator, the \emph{pose finder}.
+We define 40 virtual landmarks at fixed world coordinates. A \(5\times5\)
+grid lies at table height, a \(3\times3\) grid lies 20\,cm higher and
+six points lie near the robot base. These points require no physical
+markers in the image. We supervise their image projections using the
+simulated camera pose. A ResNet-18 with multiscale features produces
+one \(64\times64\) heatmap per point. Its spatial expectation gives
+the pixel prediction \(\widehat p_i\). A separate head predicts a log
+spread \(\ell_i\). For a pixel residual \(r\) in either coordinate, the
+training loss is \(|r|\exp(-\ell_i)+\ell_i\). The second term discourages
+the network from assigning a large spread to every landmark.
+
+At the first observation we solve for a six-dimensional pose increment
+\(x\) about \(\widetilde T\). Let \(\Pi_i(x)\) project landmark \(i\)
+under the updated pose \(T(x)\) with intrinsics \(K\). We obtain the increment by solving
+\begin{equation}
+\widehat x=\arg\min_x
+\sum_{i=1}^{40}\rho\!\left(w_i[\Pi_i(x)-\widehat p_i]\right)
++\lVert D_s x\rVert_2^2 .
+\label{eq:reprojection}
+\end{equation}
+Here \(w_i\) is proportional to \(\exp(-\ell_i)\). The function
+\(\rho\) sums Huber penalties over the two coordinates with a transition
+at two weighted pixels. We use at most 60 damped least-squares iterations
+starting at zero increment. With unknown noise scales \(D_s=0\), so the
+supplied pose only initializes the solve. In a privileged comparison,
+known scales supply a diagonal prior with inverse translation and rotation
+scales repeated over their respective axes. When both scales are zero,
+this variant retains the supplied pose exactly.
+
+Fig.~\ref{fig:paths} shows the two uses of the fitted pose \(\widehat T=T(\widehat x)\). For \emph{B2 + pose finder},
+\(T_g=T(\widehat x)\) replaces the supplied pose for every ray map. For \emph{B4 with estimated scales},
+\(T_g=\widetilde T\) throughout. We measure the distance and relative
+angle between \(T(\widehat x)\) and \(\widetilde T\), then map these
+magnitudes to B4's two scale inputs.
+
+\subsection{From a Single Error to a Noise Scale}
+
+An observed displacement is one draw from the noise distribution.
+For three independent standard normal coordinates, the expected norm
+is \(2\sqrt{2/\pi}\simeq1.60\). This motivates the heuristic
+\(\widehat\sigma_j=\widehat e_j/1.6\) for \(j\in\{t,r\}\) in the
+small-angle regime. It assumes an accurate magnitude estimate.
+We use a least-squares fit through the origin for each component and
+finder seed. The coefficient and scale estimate are
+\begin{equation}
+ a_j=\frac{\sum_i \sigma_{ij}\widehat e_{ij}}
+                {\sum_i \widehat e_{ij}^{\,2}},\qquad
+ \widehat\sigma_j=a_j\widehat e_j .
+\end{equation}
+We compare both rules with the mean scale of the fitting split. For
+the final B4 evaluation we use the fitted coefficients from all
+development scenes, held fixed for every test episode.
+
+\section{Experiments}
+
+\subsection{Simulator, Data and Training}
+
+We use randomized Lift in robosuite \cite{zhu2020} with MuJoCo physics
+\cite{todorov2012}. The cube position, camera, table covering and floor
+vary across scenes. The robot base and table height provide fixed
+geometric references. The camera sampler spans \(180^\circ\) in azimuth,
+\(30^\circ\) to \(60^\circ\) in elevation and 0.7 to 1.2\,m in distance
+from the workspace center. A random offset within a 30\,cm cube varies
+the look-at point. No wrist view is available.
+
+The policy training set contains 200 released randomized Lift
+demonstrations with end-effector delta actions \cite{jiang2026,camposecode}.
+We render \(256\times256\) RGB frames from recorded simulator states.
+Demonstration \(i\) draws one of the three training views indexed
+\(i,i+1,i+2\), so neighboring demonstrations share two candidate views.
+In matched fine-tuning, square crops have sides of 204--256 pixels and
+are resized to the input resolution. Each epoch shuffles the 200
+demonstrations into batches of 70, 70 and 60. We train in full precision
+with a constant learning rate of \(2\times10^{-5}\) and clip the
+fine-tuning gradient norm at 1.0. Normalization uses training statistics.
+
+The seed-0 baseline training workflow used Kaggle. We ran the additional
+baseline seeds, matched fine-tuning and final evaluation on UHeM Altay.
+The final test used EGL, robosuite 1.5.1, MuJoCo 3.3.7 and PyTorch 2.6.0
+with CUDA 11.8. The archived configuration includes the camera matrices,
+code versions and checksums for the 36 policy checkpoints \cite{teamfinal}.
+
+\subsection{Estimator Training and Validation}
+
+The direct regressor used 20,000 rendered frames from demonstrations
+0--199 and fresh pose errors at each training step. With probability
+0.20 the pose was exact. Otherwise, both scales were log-uniform from
+0.1 to 10 in their respective units. We trained with AdamW for 20,000
+updates at batch size 64 and selected the validation checkpoint at
+step 18,000 \cite{teamregressor}. For each validation condition we used
+300 episodes from demonstrations 200--209, averaging over three frames
+with a shared error. We compared the magnitude predictions with a
+training-median baseline using mean absolute error (MAE) and Spearman
+rank correlation. Shuffled and black frames tested dependence on RGB.
+
+Each of three pose finders trained for 36,000 updates of 64 images,
+or 2.304 million synthetic views per seed. We sampled fresh cameras
+over demonstrations 0--199 and chose the initial state with probability
+one third, otherwise drawing a random timestep. We used demonstrations
+200--209 for validation. On 400 development scenes, we assessed scale
+calibration by five-fold cross-validation and measured out-of-fold root
+mean square error (RMSE). Magnitude MAE on the final test uses the median
+realized error from the development noise distribution as its constant
+baseline. We count each scene once per finder seed and condition,
+irrespective of the number of B2 checkpoints.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{final_lift_pose_error.pdf}
+  \caption{Final test on 300 held-out scenes. (a) Each point averages
+  three seeds and three checkpoints per seed. The x-axis lists the five
+  pairs of per-axis standard deviations. The B3 and B4 curves nearly
+  coincide. B2 + pose finder uses no noise-scale input. (b) Paired
+  differences with 95\% scene-bootstrap intervals. The diamond gives the
+  equally weighted mean difference across the five conditions.}
+  \label{fig:final}
+\end{figure*}
+
+\begin{table*}[t]
+\caption{Final Lift success (\%), mean \(\pm\) sample standard deviation
+across three training seeds. Each column specifies per-axis translation
+and rotation noise. The mean weights conditions equally. B1 reuses its
+RGB-only result throughout.}
+\label{tab:final}
+\centering
+\small
+\setlength{\tabcolsep}{5.9pt}
+\renewcommand{\arraystretch}{1.09}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcccccc@{}}
+\toprule
+Method & \(0\,\mathrm{cm},\,0^\circ\) & \(0.5\,\mathrm{cm},\,1^\circ\) &
+\(1\,\mathrm{cm},\,2^\circ\) & \(2\,\mathrm{cm},\,5^\circ\) &
+\(5\,\mathrm{cm},\,10^\circ\) & Mean \\
+\midrule
+B1                       & \(29.1\pm3.5\) & \(29.1\pm3.5\) & \(29.1\pm3.5\) & \(29.1\pm3.5\) & \(29.1\pm3.5\) & \(29.1\pm3.5\) \\
+B2                       & \(60.9\pm0.6\) & \(55.3\pm1.8\) & \(43.6\pm2.8\) & \(23.0\pm2.3\) & \(10.8\pm0.5\) & \(38.7\pm1.3\) \\
+B3                       & \(47.7\pm1.4\) & \(47.9\pm2.0\) & \(46.5\pm1.9\) & \(43.6\pm1.4\) & \(38.5\pm1.6\) & \(44.8\pm1.5\) \\
+\addlinespace[3pt]
+B4, true scales          & \(47.5\pm1.6\) & \(47.7\pm1.9\) & \(46.9\pm2.1\) & \(44.1\pm1.4\) & \(37.9\pm1.5\) & \(44.8\pm1.4\) \\
+B4, estimated scales     & \(47.0\pm1.9\) & \(47.7\pm1.8\) & \(47.0\pm2.1\) & \(43.9\pm0.9\) & \(38.1\pm1.8\) & \(44.7\pm1.5\) \\
+B4, half scales          & \(47.5\pm1.6\) & \(47.7\pm1.8\) & \(46.9\pm2.2\) & \(44.1\pm1.2\) & \(38.2\pm1.5\) & \(44.9\pm1.3\) \\
+B4, double scales        & \(47.5\pm1.6\) & \(47.7\pm2.0\) & \(47.1\pm2.1\) & \(43.8\pm1.2\) & \(38.3\pm1.6\) & \(44.9\pm1.3\) \\
+\addlinespace[3pt]
+B2 + pose finder         & \(56.4\pm0.4\) & \(57.6\pm0.6\) & \(57.6\pm0.6\) & \(57.6\pm0.6\) & \(57.6\pm0.7\) & \(57.4\pm0.4\) \\
+B2 + finder, true scales & \(60.9\pm0.6\) & \(60.1\pm1.7\) & \(58.8\pm0.8\) & \(58.0\pm0.5\) & \(58.1\pm0.8\) & \(59.2\pm0.6\) \\
+\bottomrule
+\end{tabular*}
+\end{table*}
+
+\subsection{Model Selection Before the Final Test}
+
+For each of seeds 0, 1 and 2 we evaluated B1 and B2 at epochs 18k,
+19k and 20k. For B3 and B4 we saved checkpoints every 1k epochs for
+5k additional epochs. On 200 development scenes we selected the
+best consecutive three-checkpoint window by averaging success over
+seeds and four joint noise levels. For both variants we selected 1k, 2k and
+3k additional epochs. Thus B3 and B4 have matched training budgets,
+whereas B2 has fewer optimizer updates.
+
+We also compared two B3 schedules on 400 development scenes
+\cite{teamfinal}. The version initialized at 20k scored 42.4\% across
+five development conditions. An alternative starting at 15k with
+gradually increasing noise and a decaying learning rate scored 41.5\%.
+The paired difference was 1.0 point (95\% interval \([-0.7,2.6]\)).
+Our original tie-break favored the alternative because its clean score
+was higher (45.8\% versus 43.5\%). Before the final test, we overrode
+that rule to match B4's training schedule. This choice makes B4 versus
+B3 a controlled test of the scale inputs. It also limits claims about
+which B3 schedule is best.
+
+\subsection{Paired Test and Statistical Analysis}
+
+We generated 300 new scene--camera pairs. The evaluation code checks
+the new camera positions against training, development and earlier test
+sets. Scene identifiers run from 500000 to 500299. The camera and noise
+seeds are 6111 and 1234, respectively \cite{teamfinal}. Each scene uses
+the same two standard normal vectors across policies and conditions.
+Only their scales change. Table~\ref{tab:final} lists the five pairs.
+The final pair tests rotation noise twice the training maximum.
+
+Each executed method--condition combination comprises 2,700 rollouts
+(300 scenes, three seeds and three checkpoints). B1 receives no camera
+metadata, so we run it once per scene, seed and checkpoint. At zero
+noise the half- and double-scale inputs equal zero, and the finder
+with known scales returns the supplied pose. We reuse the corresponding
+B4 and B2 outcomes. This gives 38 distinct combinations and 102,600
+rollouts. Success requires a reward of one at least once within 150
+steps, corresponding to~\eqref{eq:success}. To study the approach,
+we record whether the gripper site comes within 3\,cm of the cube
+center at any step.
+
+We average success over scenes and checkpoints within each seed, then
+report the mean and sample standard deviation across seeds. For paired
+comparisons, we subtract binary outcomes on matched trials and average
+within each scene. We resample the 300 scenes with replacement 10,000
+times and take the 2.5th and 97.5th percentiles \cite{efron1979}.
+For comparisons averaged over noise levels, each sampling unit carries
+all five conditions together. These intervals reflect scene variability
+conditional on the trained models. We report seed variability separately.
+Differences use unrounded scores. The 84 archived contrasts are
+exploratory and the intervals are pointwise.
+
+\subsection{Separate Seed-0 Diagnostics}
+
+The earlier test uses 100 held-out cameras per condition and varies
+translation and rotation separately. We compare B2 at epoch 20k with
+the same model corrected once by the direct regressor using the first
+frame. We also test two B4 checkpoints \cite{teamregressor,teamb4}.
+The original B4 trained from scratch for 20k epochs with uniform scales
+up to 5\,cm and \(5^\circ\) and 25\% clean samples. The fine-tuned B4
+pilot used 3k additional epochs from B2 with the log-uniform schedule.
+
+For each B4 checkpoint we replace the correct rays with another camera's
+rays or six zero channels, holding RGB fixed and both scales at zero.
+For the original B4 we additionally perturb only translation at 5\,cm
+or only rotation at \(5^\circ\). We compare true versus zero scales
+on the same noisy map, then compare noisy versus exact maps at zero
+scales. We measure changes in success and mean absolute differences
+in the normalized first action chunk. Results from this earlier protocol
+are reported separately from the 300-scene test.
+
+\section{Results and Discussion}
+
+\subsection{RQ1. When Does Camera Conditioning Reduce Success?}
+
+With exact poses, B2 reaches \(60.9\%\) success and B1 reaches \(29.1\%\)
+(Fig.~\ref{fig:final}(a)). These scores differ from the published ACT
+results by \(+0.3\) and \(-4.5\) points, respectively \cite{jiang2026}.
+The reference study averaged over 1,500 rollouts per setting with a
+different checkpoint and scene sample. The clean comparison reproduces
+the direction of the conditioning effect.
+
+At \(1\,\mathrm{cm},2^\circ\), B2 still exceeds B1 by 14.4 points
+(95\% interval \([9.5,19.4]\)). At \(2\,\mathrm{cm},5^\circ\),
+its success falls to \(23.0\%\), or 6.1 points below B1
+(\([-10.9,-1.1]\)). The largest noise reduces B2 to \(10.8\%\).
+These results bracket a crossover between two tested pairs. Since
+both scales vary together, the experiment cannot identify a separate
+threshold for either translation or rotation.
+
+The minimum gripper distance helps explain the drop. The proportion of B2
+trials in which the gripper comes within 3\,cm of the cube falls from
+68.4\% with exact poses to 27.1\% at \(2\,\mathrm{cm},5^\circ\).
+Among the trials that reach this distance, success falls more modestly,
+from \(1615/1847=87.4\%\) to \(594/731=81.3\%\). The distance cutoff
+is an approximate diagnostic. For example, 28 of the 622 successful
+noisy trials never cross it. The pattern is consistent with errors in
+the approach to the cube. In the failed trial of Fig.~\ref{fig:scene}
+the closest recorded distance is 5.63\,cm.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{b4_seed0_diagnostics.pdf}
+  \caption{Earlier seed-0 diagnostics, 100 rollouts per point or bar.
+  (a) Rotation noise alone. (b) Translation noise alone. Tick positions
+  represent discrete tested levels. The B2 correction uses the direct
+  regressor. (c) B4 ray-map controls with both scale inputs fixed at zero.
+  The two B4 runs differ in initialization and noise schedule.
+  These single-checkpoint rates use a different camera set from Fig.~\ref{fig:final}.}
+  \label{fig:diagnostics}
+\end{figure*}
+
+\subsection{RQ2. How Does Noise Training Affect Robustness?}
+
+B3 loses 13.2 points relative to B2 with exact poses
+(\([-16.4,-10.0]\)) and 7.4 points at the smallest nonzero error.
+At \(1\,\mathrm{cm},2^\circ\), the difference is \(+3.0\) points
+(\([-1.8,7.7]\)). At \(2\,\mathrm{cm},5^\circ\), B3 reaches the
+cube in 49.5\% of attempts and lifts it in 43.6\%, a success gain of
+20.5 points over B2 (\([15.9,25.1]\)). The gain reaches 27.7 points
+at \(5\,\mathrm{cm},10^\circ\) (\([23.2,32.3]\)).
+
+Averaging over the full grid favors B3 by 6.1 points
+(\([2.9,9.2]\)). Excluding the largest error reduces this advantage
+to 0.7 points (\([-2.6,4.0]\)). The relative frequency of severe
+calibration errors therefore matters when choosing between policies.
+The decrease in clean performance is also sensitive to training duration.
+Between 1k and 3k additional epochs, clean success declines from 50.0\%
+to 44.9\% for B3 and from 48.8\% to 45.8\% for B4. The corresponding
+B3 scores at the largest error change only from 38.8\% to 37.9\%.
+These are descriptive checkpoint comparisons. We retain the full
+prespecified window in the main results.
+
+\subsection{RQ3. Does Giving ACT the Noise Scale Help?}
+
+B3 and B4 with true scales each reach \(44.8\%\) mean success.
+Across all five conditions B4 records one fewer success than B3 in
+13,500 matched trials. Their paired difference rounds to 0.0 points
+(\([-0.9,0.9]\)). All five condition-specific intervals include zero
+(Fig.~\ref{fig:final}(b)). The B4 minus B3 differences for seeds 0, 1 and 2
+are \(+0.5,-0.2,-0.3\) points, respectively. Halving or doubling the
+scale inputs gives \(44.9\%\) mean success in both cases.
+
+Similar averages could conceal large changes in individual outcomes.
+To check this possibility, we matched each B4 rollout to the one
+using the same weights, scene and ray map with true scales.
+Table~\ref{tab:sensitivity} shows that changing the scale values
+reverses only 1.1--1.3\% of outcomes. The few changes occur in both
+directions. These binary comparisons leave open the possibility of
+smaller changes in the trajectory.
+
+\begin{table}[t]
+\caption{B4 outcome changes relative to true scales. Gains and losses
+count matched rollouts. Half and double exclude zero noise because
+the input would be identical.}
+\label{tab:sensitivity}
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Scales & Pairs & Gains & Losses & Changed (\%) \\
+\midrule
+Half & 10,800 & 66 & 58 & 1.15 \\
+Double & 10,800 & 70 & 67 & 1.27 \\
+Estimated & 13,500 & 78 & 89 & 1.24 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+The map controls in Fig.~\ref{fig:diagnostics}(c) show that weak sensitivity
+to the scales can coexist with strong dependence on rays.
+For B4 trained from scratch, success falls from 38/100 with the correct
+map to 14/100 with another camera's map and 13/100 with a zero map.
+For the fine-tuned model the corresponding counts are 43, 15 and 17.
+At 5\,cm translation-only noise, giving the original B4 the true scale
+instead of zero changes success from 33\% to 31\%. At \(5^\circ\)
+rotation-only noise it changes from 33\% to 32\%.
+
+Changing the ray map changes the mean normalized first action chunk by
+0.01025 for translation and 0.01276 for rotation. Changing the scale
+inputs gives 0.00059 and 0.00055, respectively \cite{teamb4}. The map
+intervention thus produces about 17 and 23 times the action change.
+This comparison concerns a single checkpoint. The three-seed result
+provides the stronger evidence that adding two scalars to the state
+has little effect on average success in this setting.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{paired_correction.pdf}
+  \caption{Landmark correction with unknown scales in the final test.
+  (a), (b) Median realized pose errors before and after correction,
+  using 300 scenes and three finder seeds per condition. (c) Of 2,700
+  matched B2 trials per condition, the left bar shows the percentage
+  that succeeded only before correction. The right bar shows the
+  percentage that succeeded only after correction. The remaining trials
+  retained their outcome. Percentages are rounded independently.}
+  \label{fig:correction}
+\end{figure*}
+
+\subsection{RQ4. Can Image-Based Estimates Improve Control?}
+
+\subsubsection{Direct regression}
+On the validation distribution used by the original B4 pilot, the
+direct regressor estimates rotation magnitude with an MAE of
+\(1.16^\circ\), compared with \(2.66^\circ\) for a constant predictor.
+Translation MAE is 2.26\,cm versus 2.63\,cm. Spearman correlations
+are 0.86 for rotation and 0.57 for translation. At \(5^\circ\)
+rotation noise, the median angular error falls from \(7.43^\circ\)
+to \(3.32^\circ\) after correction. Replacing the true frames with
+shuffled or black frames leaves \(6.82^\circ\) or \(8.28^\circ\),
+respectively. The improvement depends on matching the supplied
+geometry to the correct image \cite{teamregressor}.
+
+The closed-loop results in Fig.~\ref{fig:diagnostics}(a) and (b) show
+a similar asymmetry. Direct correction raises B2 success
+from 31\% to 40\% at \(5^\circ\) and from 20\% to 38\% at \(10^\circ\)
+of rotation noise. Under translation noise it reduces success from
+47\% to 43\% at 5\,cm and raises it from 24\% to 30\% at 10\,cm.
+With 100 trials per cell and one checkpoint, the smaller differences
+are difficult to interpret. The other pilot comparison shows that
+fine-tuned B4 reaches 45\% at both 5 and 10\,cm versus 31\% for
+B4 trained from scratch. Both reach 35\% at \(10^\circ\).
+
+\subsubsection{Magnitude and scale estimation}
+On the five-condition final test, the landmark estimator has a rotation
+magnitude MAE of \(1.39^\circ\) versus \(5.72^\circ\) for a constant
+guess. Translation magnitude MAE is 2.74\,cm versus 2.43\,cm. At the
+largest perturbation the corresponding translation errors are 2.00
+and 7.46\,cm, so the constant's overall advantage comes from the
+smaller-error conditions. The two estimators were tested on different
+noise distributions and image sets. These numbers cannot rank the
+estimators head to head.
+
+\begin{table}[t]
+\caption{Predicting noise scales on 400 development scenes.
+Out-of-fold RMSE across three finder seeds with five-fold
+cross-validation. Lower is better.}
+\label{tab:calibration}
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Scale predictor & Translation (cm) & Rotation (\(^{\circ}\)) \\
+\midrule
+Magnitude divided by 1.6 & 3.79--4.18 & 2.68--2.74 \\
+Fitted \(a_j\widehat e_j\) & 1.48--1.49 & 1.44--1.46 \\
+Training-fold mean & \textbf{1.33} & \textbf{1.29} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:calibration} shows that fitting a coefficient improves
+on division by 1.6, yet the training-fold mean has the smallest RMSE
+for both scales. Fitted coefficients range from 0.096 to 0.111 for
+translation and 0.166 to 0.172 for rotation. Even a precise measurement
+of a single angular displacement leaves ambiguity about the generating
+spread. In the final test, replacing true scales with these estimates
+changes B4 success by \(-0.1\) points on average (\([-0.3,0.1]\)).
+The weak response to half and double scales explains why similar
+task scores provide little evidence about calibration quality.
+
+\subsubsection{Correcting the ray map}
+Using the estimated pose to rebuild B2's rays yields \(57.4\%\)
+mean success, a gain of 18.6 points over B2 (\([15.4,21.9]\)) and
+12.5 points over B3 (\([9.5,15.7]\)). The four nonzero rates all
+round to \(57.6\%\) (1,554--1,556 successes per 2,700 trials).
+Equation~\eqref{eq:reprojection} helps explain this stability. Without a prior, the
+landmark predictions depend on the same first image and the perturbed
+pose only sets the starting point. At \(2\,\mathrm{cm},5^\circ\),
+correction restores the fraction of trials reaching within 3\,cm
+of the cube from 27.1\% to 64.7\%.
+
+Fig.~\ref{fig:correction} shows the consequences for individual trials.
+At the largest perturbation, correction reduces median rotation error
+from \(15.51^\circ\) to \(1.02^\circ\) and translation error from 7.73
+to 2.31\,cm. Of 2,700 trials, 1,338 change from failure to success and
+74 change from success to failure, a net gain of 46.8 points
+(\([41.9,51.7]\)). With exact calibration, the same procedure introduces
+a median 2.31\,cm and \(1.02^\circ\) error. It gains 134 successes
+and loses 255, a net cost of 4.5 points (\([-7.0,-2.0]\)).
+
+Supplying the true scales to the pose solver raises average success
+to 59.2\%. This privileged variant preserves exact poses and constrains
+the correction when the supplied pose is reliable. At
+\(0.5\,\mathrm{cm},1^\circ\), adding the prior reduces median residual
+translation from 2.31 to 0.72\,cm and raises success from 57.6\% to
+60.1\%. Across all conditions, it gains 1.8 points
+over the unconstrained solver (\([0.7,3.0]\)). Scale information can
+thus be useful in a geometric prior even though the ACT state-input
+experiment shows little benefit.
+
+\subsection{Limitations}
+
+We tested one simulated task and one policy family with accurate
+intrinsics and fixed, isotropic pose errors. Camera motion and
+occlusion could invalidate first-frame correction. The finder relies
+on fixed workspace geometry and extra supervised views. In a ten-scene
+pilot, changing the renderer increased median position error from
+about 2 to 14\,cm \cite{teamfinal}. Transfer to hardware remains untested.
+
+We expanded the proposed 50 test scenes to 300, retained the reference
+joint-state mask and switched to log-uniform noise. Starting B3 and B4
+from B2 adds training steps, confounding B3 versus B2. B3 and B4 have
+matched budgets, but the scale comparison covers only one input design.
+Three seeds give a limited picture of retraining variability.
+
+\section{Conclusion and Future Work}
+
+Explicit rays help ACT when calibration is accurate. At the tested
+\(2\,\mathrm{cm},5^\circ\) noise level, their advantage over RGB alone
+reverses. Noise fine-tuning recovers much of the lost success at high
+error, with a cost when calibration is exact. Our matched experiments
+find little additional benefit from reporting the two generating
+scales to ACT. First-frame pose correction gives the highest mean
+success among methods operating without these scales, though it can
+also spoil a successful grasp when calibration is already accurate.
+
+A next step is to learn when to retain the supplied pose.
+A decision rule could use held-out reprojection residuals and predicted
+landmark spreads, then be evaluated against always correcting and never
+correcting on new scenes. A clean continuation of B2 with the same
+update budget as B3 would isolate the effect of augmentation. Earlier
+fine-tuning checkpoints, additional tasks and changes in renderer,
+robot geometry and camera motion would test how broadly these findings
+apply.
+
+\section{Team Roles and Individual Contributions}
+
+\subsection{Mehmet Fuat Karakaya}
+
+Mehmet Fuat implemented the B1 and B2 Kaggle training notebooks,
+extended the baseline schedule to the 20k checkpoint and developed
+the shared pose-noise evaluation notebook. He moved the additional
+baseline seeds and development sweeps to Altay, compared augmentation
+and learning-rate schedules and evaluated checkpoint windows. He
+developed the landmark pose finder, including synthetic projection
+targets, the pixel-spread predictor and the robust pose solver.
+
+For the final comparison, he implemented the common Altay runner for
+the team's B3 and B4 fine-tuning recipes, generated the held-out
+camera set and ran the three-seed evaluation. He integrated the finder
+with B2 and the estimated-scale path with B4. He archived the matched
+rollouts, per-scene pose errors and example frames, and produced the
+bootstrap comparisons and approach-distance analysis \cite{teamfinal}.
+
+\subsection{Madina Alzhanova}
+
+Madina implemented the pose-noise sampler and B3 training and
+evaluation workflows. She tested the initial 2\,cm configuration
+across seeds, evaluated uniform noise at 20k epochs and developed
+the log-uniform schedule and B2-initialized B3 fine-tuning recipe.
+She ran the B3 fine-tuning evaluations on Colab and recorded the
+per-seed results and camera-map controls \cite{teamb3}.
+
+She built the nine-channel direct regressor with magnitude and
+offset heads, rendered training and validation frames, trained the
+model and evaluated it against constant predictors. She implemented
+the real, shuffled and black-frame diagnostics, evaluated the
+conversion from error magnitude to scale and tested first-frame
+offset correction with frozen B2 on the 100-camera suite. She
+documented the separate translation and rotation results and saved
+the executed notebooks and training logs \cite{teamregressor}.
+
+\subsection{Hasan Kan}
+
+Hasan set up the randomized Lift pilot and checked the action
+execution pipeline by replaying an expert demonstration. He implemented
+B4's normalized uncertainty inputs after the joint-state mask and
+the weight transfer from B2 for fine-tuning. He ran the original
+seed-0 training across Kaggle, Colab and Altay. He implemented
+checkpoint validation, training resumption, recovery from OSMesa
+framebuffer errors and the Altay workflows for a second seed,
+repeat training and B4 fine-tuning.
+
+He evaluated the original and fine-tuned B4 checkpoints on the
+100-camera suite. He designed and ran the paired ray-map and
+scale-input interventions, measured changes in the first action
+chunk and tested the wrong-camera and zero-map controls. He
+prepared the B4 comparison figures, exported the fine-tuning
+summary and documented how to reproduce the training and evaluation
+workflows \cite{teamb4}.
+
+\begin{thebibliography}{00}
+\bibitem{jiang2026}
+T. Jiang, J. Ji, X. Tan, J. Fang, A. Bhattad, V. Guizilini, and M. R. Walter,
+“Do You Know Where Your Camera Is? View-Invariant Policy Learning
+with Camera Conditioning,” in \emph{Proc. IEEE ICRA}, 2026.
+\href{https://arxiv.org/abs/2510.02268}{arXiv:2510.02268}.
+
+\bibitem{teamfinal}
+M. F. Karakaya, \emph{Uncertainty-Aware Lift: Final Test Protocol,
+Results, and Code}, project repository, commit \texttt{7d5250d}, 2026.
+\href{https://github.com/hasan-kan/uncertainty-aware-lift/tree/7d5250de72e5e9f833bfcc102320c2e667b16958/altay}{GitHub}.
+
+\bibitem{zhao2023}
+T. Z. Zhao, V. Kumar, S. Levine, and C. Finn,
+“Learning Fine-Grained Bimanual Manipulation with Low-Cost Hardware,”
+in \emph{Proc. Robotics: Science and Systems}, 2023.
+\href{https://doi.org/10.15607/RSS.2023.XIX.016}{doi:10.15607/RSS.2023.XIX.016}.
+
+\bibitem{tobin2017}
+J. Tobin \emph{et al.}, “Domain Randomization for Transferring Deep
+Neural Networks from Simulation to the Real World,” in \emph{Proc. IEEE/RSJ
+IROS}, 2017, pp. 23--30. \href{https://arxiv.org/abs/1703.06907}{arXiv:1703.06907}.
+
+\bibitem{lepert2025}
+M. Lepert, R. Doshi, and J. Bohg, “SHADOW: Leveraging Segmentation
+Masks for Cross-Embodiment Policy Transfer,” in \emph{Proc. CoRL}, PMLR,
+vol. 270, pp. 3536--3550, 2025.
+\href{https://proceedings.mlr.press/v270/lepert25a.html}{PMLR}.
+
+\bibitem{lepetit2009}
+V. Lepetit, F. Moreno-Noguer, and P. Fua,
+“EPnP: An Accurate \(O(n)\) Solution to the PnP Problem,”
+\emph{Int. J. Comput. Vis.}, vol. 81, no. 2, pp. 155--166, 2009.
+\href{https://doi.org/10.1007/s11263-008-0152-6}{doi:10.1007/s11263-008-0152-6}.
+
+\bibitem{lee2020}
+T. E. Lee \emph{et al.}, “Camera-to-Robot Pose Estimation from a Single
+Image,” in \emph{Proc. IEEE ICRA}, 2020.
+\href{https://arxiv.org/abs/1911.09231}{arXiv:1911.09231}.
+
+\bibitem{camposecode}
+T. Jiang \emph{et al.}, \emph{CamPoseOpenSource}, software and
+demonstrations, commit \texttt{e0647105}.
+\href{https://github.com/ripl/CamPoseOpensource/tree/e0647105a0f3946581d253c55dc9fd1218fa0974}{GitHub}.
+
+\bibitem{teamb4}
+H. Kan, \emph{B4 Training, Fine-Tuning, and Camera-Map Ablations},
+project repository, commit \texttt{17c7f6e}, 2026.
+\href{https://github.com/hasan-kan/uncertainty-aware-lift/tree/17c7f6e21c09916c40623477ff1280ed47375438/b4}{GitHub}.
+
+\bibitem{he2016}
+K. He, X. Zhang, S. Ren, and J. Sun,
+“Deep Residual Learning for Image Recognition,”
+in \emph{Proc. IEEE CVPR}, 2016, pp. 770--778.
+\href{https://doi.org/10.1109/CVPR.2016.90}{doi:10.1109/CVPR.2016.90}.
+
+\bibitem{teamregressor}
+M. Alzhanova, \emph{Pose-Error Regressor and B2 Correction Evaluation},
+project repository, commit \texttt{0f712b1}, 2026.
+\href{https://github.com/hasan-kan/uncertainty-aware-lift/tree/0f712b1f3734c5a8a0fe22ef1b207eefc6784de8/regressor}{GitHub}.
+
+\bibitem{zhu2020}
+Y. Zhu \emph{et al.}, “robosuite: A Modular Simulation Framework and
+Benchmark for Robot Learning,” 2020, revised 2025.
+\href{https://arxiv.org/abs/2009.12293}{arXiv:2009.12293}.
+
+\bibitem{todorov2012}
+E. Todorov, T. Erez, and Y. Tassa, “MuJoCo: A Physics Engine for
+Model-Based Control,” in \emph{Proc. IEEE/RSJ IROS}, 2012, pp. 5026--5033.
+\href{https://doi.org/10.1109/IROS.2012.6386109}{doi:10.1109/IROS.2012.6386109}.
+
+\bibitem{efron1979}
+B. Efron, “Bootstrap Methods: Another Look at the Jackknife,”
+\emph{Ann. Statist.}, vol. 7, no. 1, pp. 1--26, 1979.
+\href{https://doi.org/10.1214/aos/1176344552}{doi:10.1214/aos/1176344552}.
+
+\bibitem{teamb3}
+M. Alzhanova, \emph{B3 Pose-Noise Augmentation and Three-Seed
+Evaluation}, project repository, commit \texttt{1ef9412}, 2026.
+\href{https://github.com/hasan-kan/uncertainty-aware-lift/tree/1ef941286212764a7f0979f4001a2aefd9a5a60f/b3}{GitHub}.
+
+\end{thebibliography}
+
+\end{document}
