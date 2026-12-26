@@ -44,6 +44,9 @@ COMBOS = {
     },
 }
 LOGS = [*RUNS, "POSE_finder", *(f"B4_{name}" for group in COMBOS.values() for name in group)]     # shown live on W&B
+CONTEST = ["B2", "B2_pose_finder", "hasan_B4ft", "hasan_B4ft_told_zero", *(f"our_B4_{k}k{told}" for k in (18, 19, 20) for told in ("", "_told_zero")),
+           "blend"]      # contest.py
+LOGS += [f"B4_contest_{name}" for name in CONTEST]
 NEEDED = [f for f in FILES.values() if f.startswith("weights/")]
 
 

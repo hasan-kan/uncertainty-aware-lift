@@ -11,6 +11,7 @@ import subprocess
 import sys
 import time
 
+import last_common as l
 import tune_common as t
 import b3_common as c
 
@@ -21,22 +22,22 @@ import wandb  # noqa: E402
 
 UPLOADED, ON_PC = t.LIVE / "uploaded.txt", t.LIVE / "on_pc.txt"     # lines: md5 path
 FREE_ABOVE_GB = 14.0            # of the project's 25 GB
-WITHOUT_PC_ABOVE_GB = 23.5      # above this, one verified copy on W&B is enough to free space here
+WITHOUT_PC_ABOVE_GB = 20.5      # above this, one verified copy on W&B is enough to free space here
 
 
 def metrics():
     open_runs, finished = {}, set()
-    while len(finished) < len(t.LOGS):
-        for run in t.LOGS:
+    while len(finished) < len(l.LOGS):
+        for run in l.LOGS:
             source, mark = t.LIVE / f"{run}.jsonl", t.LIVE / f"{run}.sent"
             if run in finished or not source.exists():
                 continue
             with open(source) as f:
                 lines = [x for x in f.readlines() if x.endswith("\n")]
             if run not in open_runs:
-                wb = wandb.init(**WHERE, id=f"altay-{run}", name=run, group="B4" if run.startswith(("B4", "POSE")) else t.GROUP, resume="allow", dir="/tmp",
+                wb = wandb.init(**WHERE, id=f"altay-{run}", name=run, group="last_training", resume="allow", dir="/tmp",
                                 config=json.loads(lines[0]).get("config", {}), reinit="create_new")
-                axis = "epoch" if run in t.RUNS else "step" if run == "POSE_finder" else "error_level"
+                axis = "epoch" if run in l.RUNS else "error_level"
                 wb.define_metric(axis)
                 wb.define_metric("*", step_metric=axis)
                 open_runs[run] = wb
@@ -70,6 +71,16 @@ def md5(path):
 def tested(name):
     """Is this file no longer needed by a job?"""
     run = name.split("/")[1].removesuffix(".pt")
+    if run in l.RUNS:
+        if t.finished(run):
+            return not run.startswith("B2_rerun") or name.startswith("resume/") or not name.endswith("_15000.pt") or t.finished(run.replace("B2_rerun", "B3_max5"))
+        epoch = None if name.startswith("resume/") else int(name.rsplit("_", 1)[1][:-3])
+        if epoch is None or run.startswith("B2_rerun") and epoch == 15_000 or run.startswith("B3_max5") and epoch in l.MAX5_EPOCHS:
+            return False
+        if "ft_altay" in run and epoch in l.TESTED:
+            curve = c.HERE / "eval_last_peak" / run / "peak.csv"
+            return curve.exists() and any(x.startswith(f"{epoch},") for x in curve.read_text().splitlines())
+        return True
     if run in t.RUNS:               # tested once; the final tests ask for it again through need.txt
         curve = t.OUT / run / "check.csv"
         epoch = name.rsplit("_", 1)[1][:-3] if name.startswith("weights/") else None
@@ -78,6 +89,8 @@ def tested(name):
         return all(t.finished(f"B4_{x}") for x in t.COMBOS["mixes"])
     if run == "POSE_finder":
         return all(t.finished(f"B4_{x}") for x in t.COMBOS["corrected"])
+    if run == "B4_blend":
+        return all(t.finished(f"B4_contest_{x}") for x in t.CONTEST)
     if "_seed_" in run:
         return (c.HERE / "eval_seeds" / "summary.csv").exists()
     return True
@@ -85,21 +98,22 @@ def tested(name):
 
 def models():
     wb = wandb.init(**WHERE, id="altay-model-uploads", name="model_uploads", job_type="upload", resume="allow", dir="/tmp")
-    active = lambda: not all(t.finished(r) for r in t.LOGS)
+    active = lambda: not all(t.finished(r) for r in l.LOGS)
     idle, rounds = 0, 0
     while idle < 6:
         done, busy = listed(UPLOADED), False
-        files = sorted(c.WEIGHTS.glob("*/*.pt"), key=lambda p: (p.parent.name not in t.RUNS, "_seed_" not in p.name, p.name))
+        files = sorted(c.WEIGHTS.glob("*/*.pt"), key=lambda p: (p.parent.name not in l.RUNS, "_seed_" not in p.name, p.name))
         for path in [*files, *sorted(c.RESUME.glob("*.pt"))]:
             name = str(path.relative_to(c.HERE))
             if name in done:
                 continue
-            if path.parent == c.RESUME and (not tested(name) or "_seed_" in name):     # still being rewritten by its run
+            if path.parent == c.RESUME and not tested(name):     # still being rewritten by its run
                 continue
             try:
                 digest = md5(path)
                 label = path.stem.rsplit("_epoch_", 1)
-                kind = ("model", f"{label[0]}-weights", [f"epoch_{label[1]}"]) if len(label) == 2 else ("checkpoint", f"{path.stem}-resume", [])
+                kind = ("model", f"{label[0]}-weights", [f"epoch_{label[1]}"]) if len(label) == 2 else \
+                    ("model", f"{path.stem}-weights", []) if name.startswith("weights/") else ("checkpoint", f"{path.stem}-resume", [])
                 artifact = wandb.Artifact(kind[1], type=kind[0], metadata={"file": name, "md5": digest})
                 artifact.add_file(str(path), name=path.name, skip_cache=True, policy="immutable")
                 wb.log_artifact(artifact, aliases=["latest", *kind[2]]).wait()
@@ -146,7 +160,7 @@ def get(name):
     """One file back from W&B, checksum verified."""
     digest, stem = listed(UPLOADED)[name], name.split("/")[-1].removesuffix(".pt")
     label = stem.rsplit("_epoch_", 1)
-    which = f"{label[0]}-weights:epoch_{label[1]}" if len(label) == 2 else f"{stem}-resume:latest"
+    which = f"{label[0]}-weights:epoch_{label[1]}" if len(label) == 2 else f"{stem}-{'weights' if name.startswith('weights/') else 'resume'}:latest"
     folder = t.LIVE / "restore"
     wandb.Api().artifact(f"{WHERE['entity']}/{WHERE['project']}/{which}").download(root=str(folder), skip_cache=True)
     assert md5(folder / f"{stem}.pt") == digest

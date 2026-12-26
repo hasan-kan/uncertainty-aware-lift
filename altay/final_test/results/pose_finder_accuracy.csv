@@ -1,0 +1,13 @@
+condition,unit,size of the error (median),left after correction (median),left (mean),mean absolute error of the estimated size,same for a constant guess,Pearson,Spearman
+accurate: 0 cm + 0 deg,cm,0.0,2.31,3.65,3.65,0.46,,
+small: 0.5 cm + 1 deg,cm,0.77,2.31,3.65,3.0,0.38,0.07,0.09
+moderate: 1 cm + 2 deg,cm,1.55,2.31,3.65,2.67,1.13,0.1,0.2
+large: 2 cm + 5 deg,cm,3.09,2.31,3.65,2.36,2.71,0.19,0.44
+beyond training: 5 cm + 10 deg,cm,7.73,2.31,3.65,2.0,7.46,0.47,0.8
+all five together,cm,1.42,2.31,3.65,2.74,2.43,0.35,0.58
+accurate: 0 cm + 0 deg,deg,0.0,1.02,1.97,1.97,0.51,,
+small: 0.5 cm + 1 deg,deg,1.55,1.02,1.97,1.36,1.17,0.06,0.52
+moderate: 1 cm + 2 deg,deg,3.1,1.02,1.97,1.28,2.84,0.2,0.74
+large: 2 cm + 5 deg,deg,7.75,1.02,1.97,1.21,7.86,0.54,0.91
+beyond training: 5 cm + 10 deg,deg,15.51,1.02,1.97,1.14,16.22,0.83,0.96
+all five together,deg,3.05,1.02,1.97,1.39,5.72,0.78,0.91

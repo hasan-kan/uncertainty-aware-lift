@@ -1,0 +1,7 @@
+first,second,difference at 0 cm + 0 deg,difference at 1 cm + 1 deg,difference at 2 cm + 2 deg,difference at 3 cm + 3 deg,difference at 5 cm + 5 deg,difference at 1 cm + 4 deg,difference at 4 cm + 1 deg,difference of the averages,result
+our_B4,hasan_B4ft,6.3 (2.9 to 9.7),2.2 (-1.2 to 5.5),-1.7 (-5.2 to 1.9),-5.1 (-8.8 to -1.2),-7.3 (-11.2 to -3.4),-3.7 (-7.4 to 0.0),-1.8 (-5.4 to 1.8),-1.6 (-4.3 to 1.2),no clear difference
+blend,hasan_B4ft,12.8 (8.0 to 17.2),6.0 (1.2 to 11.0),-1.5 (-5.2 to 2.5),-5.0 (-9.0 to -0.8),-6.2 (-10.2 to -2.0),-3.0 (-6.8 to 0.8),-3.0 (-6.8 to 0.8),0.0 (-2.8 to 2.9),no clear difference
+blend,our_B4,6.5 (2.5 to 10.5),3.8 (-0.3 to 8.0),0.2 (-2.8 to 3.1),0.1 (-2.6 to 2.8),1.1 (-1.7 to 3.9),0.7 (-2.1 to 3.6),-1.2 (-3.9 to 1.6),1.6 (0.1 to 3.1),blend is better
+hasan_B4ft,hasan_B4ft_told_zero,0.0 (0.0 to 0.0),0.5 (0.0 to 1.2),0.0 (-1.0 to 1.0),0.5 (0.0 to 1.2),-0.2 (-1.5 to 0.8),-0.8 (-2.0 to 0.2),0.8 (-0.2 to 2.0),0.1 (-0.2 to 0.5),no clear difference
+our_B4,our_B4_told_zero,0.0 (0.0 to 0.0),-0.2 (-1.1 to 0.8),0.3 (-0.8 to 1.5),0.8 (-0.4 to 2.1),1.2 (-0.1 to 2.7),1.1 (-0.3 to 2.5),-0.6 (-1.9 to 0.8),0.4 (-0.1 to 0.9),no clear difference
+B2_pose_finder,blend,0.0 (0.0 to 0.0),6.0 (1.8 to 10.5),12.5 (7.8 to 17.2),15.8 (11.0 to 20.8),18.0 (12.5 to 23.5),14.5 (9.5 to 19.5),14.2 (9.5 to 19.0),11.6 (8.3 to 15.0),B2_pose_finder is better

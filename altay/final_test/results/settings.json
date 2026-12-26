@@ -1,0 +1,376 @@
+{
+ "scenes": 300,
+ "scene_seed": 500000,
+ "camera_seed": 6111,
+ "noise_seed": 1234,
+ "max_steps": 150,
+ "errors_cm_deg": [
+  [
+   0,
+   0
+  ],
+  [
+   0.5,
+   1
+  ],
+  [
+   1,
+   2
+  ],
+  [
+   2,
+   5
+  ],
+  [
+   5,
+   10
+  ]
+ ],
+ "epochs": {
+  "B1": [
+   18000,
+   19000,
+   20000
+  ],
+  "B2": [
+   18000,
+   19000,
+   20000
+  ],
+  "B3": [
+   1000,
+   2000,
+   3000
+  ],
+  "B4": [
+   1000,
+   2000,
+   3000
+  ]
+ },
+ "rows": {
+  "B1": [
+   "B1",
+   "supplied",
+   null,
+   [
+    0
+   ],
+   "policies"
+  ],
+  "B2": [
+   "B2",
+   "supplied",
+   null,
+   [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "policies"
+  ],
+  "B3": [
+   "B3",
+   "supplied",
+   null,
+   [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "policies"
+  ],
+  "B4_given": [
+   "B4",
+   "supplied",
+   1.0,
+   [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "policies"
+  ],
+  "B4_told_half": [
+   "B4",
+   "supplied",
+   0.5,
+   [
+    1,
+    2,
+    3,
+    4
+   ],
+   "policies"
+  ],
+  "B4_told_double": [
+   "B4",
+   "supplied",
+   2.0,
+   [
+    1,
+    2,
+    3,
+    4
+   ],
+   "policies"
+  ],
+  "B2_pose_finder": [
+   "B2",
+   "found",
+   null,
+   [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "finder"
+  ],
+  "B4_estimated": [
+   "B4",
+   "supplied",
+   "estimated",
+   [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "finder"
+  ],
+  "B2_pose_finder_told_sigma": [
+   "B2",
+   "found with sigma",
+   null,
+   [
+    1,
+    2,
+    3,
+    4
+   ],
+   "finder"
+  ]
+ },
+ "pairs": [
+  [
+   "B2",
+   "B1"
+  ],
+  [
+   "B3",
+   "B2"
+  ],
+  [
+   "B3",
+   "B1"
+  ],
+  [
+   "B4_given",
+   "B3"
+  ],
+  [
+   "B4_estimated",
+   "B3"
+  ],
+  [
+   "B4_estimated",
+   "B4_given"
+  ],
+  [
+   "B4_told_half",
+   "B4_given"
+  ],
+  [
+   "B4_told_double",
+   "B4_given"
+  ],
+  [
+   "B2_pose_finder",
+   "B2"
+  ],
+  [
+   "B2_pose_finder",
+   "B3"
+  ],
+  [
+   "B2_pose_finder",
+   "B4_given"
+  ],
+  [
+   "B2_pose_finder_told_sigma",
+   "B2_pose_finder"
+  ]
+ ],
+ "models_md5": {
+  "B1_seed_0_epoch_18000.pt": "bc8bc076e96bc39ce5255f9c648ab17a",
+  "B1_seed_0_epoch_19000.pt": "6f3f3292be2112b40cfd8c32b5dc94e3",
+  "B1_seed_0_epoch_20000.pt": "e9ffbd15082bc26ff3f9e9ef2ec282d5",
+  "B1_seed_1_epoch_18000.pt": "bfb1614be8655626d9eda5d4ccabd89a",
+  "B1_seed_1_epoch_19000.pt": "21b4aedb52da12e0e8b89b9a558abfb4",
+  "B1_seed_1_epoch_20000.pt": "bc3ece064dddcd1f85857e592480bfcf",
+  "B1_seed_2_epoch_18000.pt": "d0418097a2f4d64af19cc89708a42401",
+  "B1_seed_2_epoch_19000.pt": "6fbb4a240524c37eb59b3679bd938af1",
+  "B1_seed_2_epoch_20000.pt": "a39a7823e02465a8122dfab4c2bc3b59",
+  "B2_seed_0_epoch_18000.pt": "d38bcffa1880f7c59508f8e470edfc1e",
+  "B2_seed_0_epoch_19000.pt": "a94e56f127f11759e9e58485e6bafc30",
+  "B2_seed_0_epoch_20000.pt": "4c019cdfb23adc16076aa41037bfc71c",
+  "B2_seed_1_epoch_18000.pt": "8dc1bf3b1dc2a541f03b39d83c0cce46",
+  "B2_seed_1_epoch_19000.pt": "9c9f27ce2a5abc6f9ef8c61727a2cac4",
+  "B2_seed_1_epoch_20000.pt": "29c7ede032305e09795a63ae09aef993",
+  "B2_seed_2_epoch_18000.pt": "38e7c5c796cc595bd3b4d7fa1f3f0dd4",
+  "B2_seed_2_epoch_19000.pt": "23b9ed9bbb0823fe49583e14d7bb6db8",
+  "B2_seed_2_epoch_20000.pt": "265b40a6a9632b654d612a92931818e9",
+  "B3ft_altay_seed_0_epoch_1000.pt": "4a2ca22341911271b3546b09df82e90a",
+  "B3ft_altay_seed_0_epoch_2000.pt": "4bd450914ce67f3165bfb088533c9dbe",
+  "B3ft_altay_seed_0_epoch_3000.pt": "a3586ba98eb8461fba049d961315f860",
+  "B3ft_altay_seed_1_epoch_1000.pt": "370acd4b9ada2b3060cf76d9dbe02fa2",
+  "B3ft_altay_seed_1_epoch_2000.pt": "bec6d8432ee4b714b3f07265b666ff5b",
+  "B3ft_altay_seed_1_epoch_3000.pt": "2d5a3ceff89e633bd06481fa4659eafb",
+  "B3ft_altay_seed_2_epoch_1000.pt": "687c415d32d7c724dc80b6fcd42aeb82",
+  "B3ft_altay_seed_2_epoch_2000.pt": "07ee477611cc7dcedc88ad3b9f6dd132",
+  "B3ft_altay_seed_2_epoch_3000.pt": "63ecefb37a852c7dab6e5aec3e772fef",
+  "B4ft_altay_seed_0_epoch_1000.pt": "ca269f3184e1b7dd42a930faf14292a2",
+  "B4ft_altay_seed_0_epoch_2000.pt": "c264c3b13c79589d3b3c8d729cf8268d",
+  "B4ft_altay_seed_0_epoch_3000.pt": "25002fd8bd24de556e8fd04767ae7af1",
+  "B4ft_altay_seed_1_epoch_1000.pt": "39c3febe322905205ae11eb973f6e914",
+  "B4ft_altay_seed_1_epoch_2000.pt": "c308f34b9b43fc95875caf5c326a7edf",
+  "B4ft_altay_seed_1_epoch_3000.pt": "51f70deb27ed71a7918c05700bc3f998",
+  "B4ft_altay_seed_2_epoch_1000.pt": "302fff7caf5076af798cfbf8e775755a",
+  "B4ft_altay_seed_2_epoch_2000.pt": "d132220fa3f63c1f2de7d3b41239c371",
+  "B4ft_altay_seed_2_epoch_3000.pt": "0c8b9e0dd0017a8677f3a68edaa2fd27"
+ },
+ "code_md5": {
+  "b3_common.py": "47886a95b1af0cb2707d6f158270fdf1",
+  "b3_eval.py": "e52985d2be390618707152b47aaa625a",
+  "b3_train.py": "324adef4f46016348d3a58c9eae3d27a",
+  "combo_eval.py": "87cadde85cf3992fde427591444e4b8a",
+  "contest.py": "82f4816996a0910d1ef2905c1eef3807",
+  "final_common.py": "3a9f5844e9e94c6388c298d77ae77d9a",
+  "final_eval.py": "0b3b899da94ed26b058cc2de488d304e",
+  "final_train.py": "4c3de577ffa1b54e50749f21c8790f0e",
+  "last_common.py": "2312ecb8dad6b1e9fe552384da743e1c",
+  "last_eval.py": "1ad3ff5f7707ce2819dd1edee98a9e47",
+  "last_train.py": "3c40cc311c2a5e5ebad71c87433805e4",
+  "lift_osmesa_readback.py": "85cdaf30bf77d1d85c36db50932c8ace",
+  "pose_finder.py": "03a556f4491950db4c4f2ca422028dc6",
+  "report_test.py": "6a75fd4cdeefcf57965567b4239b5e6f",
+  "report_upload.py": "6e50575e374961a56b69b5c532954c67",
+  "seeds_eval.py": "409d1ad5eaf41077fb073fbe664b20cc",
+  "seeds_train.py": "777d69964ae1e8def74aef125e92c16c",
+  "sigma_act.py": "b0763ea711072cd1baf49623c33f4797",
+  "sigma_input.py": "16abed7ca9fa37936b87b49e48ffc904",
+  "tune_common.py": "8a5ad33ee5a4f251a9cf86344759b68c",
+  "tune_eval.py": "6551736d52d662a939b16465ee5363bd",
+  "tune_train.py": "02f083198639860cca07fc5d42e7c37a",
+  "wandb_live.py": "2b0d0ceb696075cfd256b5a509b27b3d"
+ },
+ "reference_commit": "e0647105",
+ "packages": [
+  "ImageIO==2.39.0",
+  "Jinja2==3.1.6",
+  "MarkupSafe==3.0.3",
+  "PyOpenGL==4.0.0",
+  "PyYAML==6.0.5",
+  "Pygments==2.21.1",
+  "absl-py==2.5.1",
+  "annotated-types==0.8.0",
+  "anyio==4.16.0",
+  "certifi==2026.11.20",
+  "charset-normalizer==3.5.3",
+  "click==8.5.1",
+  "contourpy==1.3.3",
+  "cwevals==0.0.1b3",
+  "cycler==0.12.1",
+  "daqp==0.12.1",
+  "distro==1.9.0",
+  "einops==0.8.2",
+  "etils==1.15.0",
+  "evdev==2.0.0",
+  "filelock==4.6.1",
+  "fonttools==4.69.1",
+  "fsspec==2026.9.0",
+  "glfw==2.11.1",
+  "h11==0.16.0",
+  "h5py==3.16.0",
+  "httpcore==1.0.9",
+  "httpx==0.29.0",
+  "idna==3.22",
+  "imageio-ffmpeg==0.8.2",
+  "iniconfig==2.3.1",
+  "kiwisolver==1.5.1",
+  "llvmlite==0.50.0",
+  "matplotlib==3.11.2",
+  "mink==0.0.13",
+  "mpmath==1.3.0",
+  "mujoco==3.3.7",
+  "networkx==3.6.1",
+  "numba==0.68.1",
+  "numpy==2.4.6",
+  "nvidia-cublas-cu11==11.11.3.6",
+  "nvidia-cuda-cupti-cu11==11.8.87",
+  "nvidia-cuda-nvrtc-cu11==11.8.89",
+  "nvidia-cuda-runtime-cu11==11.8.89",
+  "nvidia-cudnn-cu11==9.1.0.70",
+  "nvidia-cufft-cu11==10.9.0.58",
+  "nvidia-curand-cu11==10.3.0.86",
+  "nvidia-cusolver-cu11==11.4.1.48",
+  "nvidia-cusparse-cu11==11.7.5.86",
+  "nvidia-nccl-cu11==2.21.5",
+  "nvidia-nvtx-cu11==11.8.86",
+  "opencv-python==5.1.0.95",
+  "opentelemetry-api==1.46.2",
+  "opentelemetry-exporter-otlp-proto-common==1.46.2",
+  "opentelemetry-proto==1.46.2",
+  "opentelemetry-sdk==1.46.2",
+  "opentelemetry-semantic-conventions==0.67b2",
+  "packaging==26.4",
+  "pillow==13.0.0",
+  "pip==26.3.1",
+  "platformdirs==4.16.0",
+  "pluggy==1.7.0",
+  "protobuf==7.37.1",
+  "pydantic==2.14.4",
+  "pydantic_core==2.50.5",
+  "pynput==1.8.2",
+  "pyparsing==3.3.4",
+  "pytest==9.2.0",
+  "python-dateutil==4.0.0",
+  "python-xlib==0.33",
+  "qpsolvers==4.14.0",
+  "quadprog==0.1.14",
+  "requests==2.34.2",
+  "robosuite==1.5.1",
+  "scipy==1.17.1",
+  "setuptools==84.2.1",
+  "six==1.17.0",
+  "sniffio==1.3.1",
+  "sympy==1.13.1",
+  "termcolor==3.4.0",
+  "torch==2.6.0+cu118",
+  "torchvision==0.21.0+cu118",
+  "tqdm==4.70.2",
+  "triton==3.2.0",
+  "typing-inspection==0.4.5",
+  "typing_extensions==4.16.0",
+  "tzdata==2026.6",
+  "urllib3==2.8.1",
+  "wandb==0.32.0",
+  "wheel==0.48.0",
+  "xxhash==4.1.0",
+  "zipp==4.1.2"
+ ],
+ "renderer": {
+  "MUJOCO_GL": "egl",
+  "PYOPENGL_PLATFORM": "egl",
+  "__EGL_VENDOR_LIBRARY_FILENAMES": "b3/nvidia_egl.json"
+ }
+}

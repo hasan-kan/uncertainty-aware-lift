@@ -1,0 +1,42 @@
+row,condition,reached the cube (within 3 cm),raised it at least 1 cm,success,median step of success
+B1,accurate: 0 cm + 0 deg,35.9,28.9,29.1,92.0
+B2,accurate: 0 cm + 0 deg,68.4,60.9,60.9,90.0
+B2,small: 0.5 cm + 1 deg,62.2,55.2,55.3,90.0
+B2,moderate: 1 cm + 2 deg,50.6,43.5,43.6,90.0
+B2,large: 2 cm + 5 deg,27.1,22.9,23.0,91.0
+B2,beyond training: 5 cm + 10 deg,12.9,10.7,10.8,90.0
+B3,accurate: 0 cm + 0 deg,54.7,47.6,47.7,90.0
+B3,small: 0.5 cm + 1 deg,54.5,47.9,47.9,90.0
+B3,moderate: 1 cm + 2 deg,53.4,46.4,46.5,90.0
+B3,large: 2 cm + 5 deg,49.5,43.5,43.6,90.0
+B3,beyond training: 5 cm + 10 deg,44.1,38.4,38.5,90.0
+B4_given,accurate: 0 cm + 0 deg,54.3,47.4,47.5,90.0
+B4_given,small: 0.5 cm + 1 deg,54.9,47.6,47.7,90.0
+B4_given,moderate: 1 cm + 2 deg,53.8,46.8,46.9,90.0
+B4_given,large: 2 cm + 5 deg,49.9,44.0,44.1,90.0
+B4_given,beyond training: 5 cm + 10 deg,44.3,37.9,37.9,90.0
+B4_told_half,accurate: 0 cm + 0 deg,54.3,47.4,47.5,90.0
+B4_told_half,small: 0.5 cm + 1 deg,54.7,47.6,47.7,90.0
+B4_told_half,moderate: 1 cm + 2 deg,54.2,46.9,46.9,90.0
+B4_told_half,large: 2 cm + 5 deg,50.2,44.0,44.1,90.0
+B4_told_half,beyond training: 5 cm + 10 deg,44.2,38.1,38.2,90.0
+B4_told_double,accurate: 0 cm + 0 deg,54.3,47.4,47.5,90.0
+B4_told_double,small: 0.5 cm + 1 deg,54.7,47.6,47.7,90.0
+B4_told_double,moderate: 1 cm + 2 deg,54.0,47.0,47.1,90.0
+B4_told_double,large: 2 cm + 5 deg,50.0,43.6,43.8,90.0
+B4_told_double,beyond training: 5 cm + 10 deg,44.2,38.2,38.3,90.0
+B2_pose_finder,accurate: 0 cm + 0 deg,63.3,56.3,56.4,90.0
+B2_pose_finder,small: 0.5 cm + 1 deg,64.7,57.5,57.6,90.0
+B2_pose_finder,moderate: 1 cm + 2 deg,64.7,57.4,57.6,90.0
+B2_pose_finder,large: 2 cm + 5 deg,64.7,57.4,57.6,90.0
+B2_pose_finder,beyond training: 5 cm + 10 deg,64.7,57.4,57.6,90.0
+B4_estimated,accurate: 0 cm + 0 deg,53.6,46.9,47.0,90.0
+B4_estimated,small: 0.5 cm + 1 deg,54.7,47.6,47.7,90.0
+B4_estimated,moderate: 1 cm + 2 deg,54.3,47.0,47.0,90.0
+B4_estimated,large: 2 cm + 5 deg,50.1,43.8,43.9,90.0
+B4_estimated,beyond training: 5 cm + 10 deg,44.3,38.1,38.1,90.0
+B2_pose_finder_told_sigma,accurate: 0 cm + 0 deg,68.4,60.9,60.9,90.0
+B2_pose_finder_told_sigma,small: 0.5 cm + 1 deg,66.9,59.9,60.1,90.0
+B2_pose_finder_told_sigma,moderate: 1 cm + 2 deg,65.6,58.6,58.8,90.0
+B2_pose_finder_told_sigma,large: 2 cm + 5 deg,65.3,57.9,58.0,90.0
+B2_pose_finder_told_sigma,beyond training: 5 cm + 10 deg,65.0,58.1,58.1,90.0

@@ -31,6 +31,7 @@ RUNS = {                    # largest sigma per axis, in cm and degrees
 
 
 def strength(epoch):
+    epoch %= 1_000_000          # other seeds use epoch numbers shifted by millions (last_common.py)
     return min(1.0, max(0.0, (epoch - START_EPOCH) / RAMP))
 
 

@@ -18,7 +18,8 @@ import b3_common as c
 import b3_train as b3
 import tune_common as t
 
-NAME = "POSE_finder"
+SEED = int(os.environ.get("FINDER_SEED", 0))
+NAME = f"POSE_finder_seed_{SEED}" if SEED else "POSE_finder"
 STEPS, BATCH, SAVE, CHECK, WARMUP = 36_000, 64, 6000, 3000, 500
 LR_START = 5e-4
 SIZE, GRID = 256, 64
@@ -244,7 +245,7 @@ def main(workers):
     distinct = (held["image"][1:].float() - held["image"][:-1].float()).abs().mean((1, 2, 3))
     if held["blank"].any() or distinct.min() < 1:
         raise SystemExit("the pictures are blank or identical")
-    torch.manual_seed(0)
+    torch.manual_seed(SEED)
     net = network(pretrained=True).cuda()
     optimizer = torch.optim.AdamW(net.parameters(), lr=LR_START, weight_decay=1e-4)
     resume, step = Path(os.environ["LOCAL_DIR"]) / f"{NAME}.pt", 0
@@ -254,8 +255,8 @@ def main(workers):
         optimizer.load_state_dict(saved["optimizer"])
         step = saved["step"]
     else:
-        t.log(NAME, {"config": {"steps": STEPS, "batch": BATCH, "lr": LR_START, "points": len(POINTS), "pictures": "new camera and moment every time"}})
-    loader = iter(DataLoader(Views(range(200), 77), batch_sampler=Keys(step), prefetch_factor=4, pin_memory=True, **options)) if step < STEPS else None
+        t.log(NAME, {"config": {"seed": SEED, "steps": STEPS, "batch": BATCH, "lr": LR_START, "points": len(POINTS), "pictures": "new camera and moment every time"}})
+    loader = iter(DataLoader(Views(range(200), 77 + 1000 * SEED), batch_sampler=Keys(step), prefetch_factor=4, pin_memory=True, **options)) if step < STEPS else None
     net.train()
     print(f"from step {step}", flush=True)
     sums, blank = [], 0
