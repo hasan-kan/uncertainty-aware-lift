@@ -23,7 +23,9 @@ SIGMA_UNITS = (5.0, 5.0)  # cm, degrees. Keep normalization fixed across runs an
 
 
 FIRST_EPOCH = 11_750
-SLOTS = (STORAGE / "resume_a.pt", STORAGE / "resume_b.pt")
+LATEST_CHECKPOINT = "checkpoint_latest.pt"
+PREVIOUS_CHECKPOINT = "checkpoint_previous.pt"
+LEGACY_CHECKPOINTS = ("checkpoint.pt", "resume_a.pt", "resume_b.pt")
 
 def build_env(args):
     import h5py
@@ -187,9 +189,15 @@ def check_rgb(image, stage):
         raise RuntimeError(f"{stage}: flat or almost white RGB frame. Check the selected renderer.")
 
 
+def checkpoint_paths():
+    names = (LATEST_CHECKPOINT, PREVIOUS_CHECKPOINT, *LEGACY_CHECKPOINTS)
+    paths = (STORAGE / name for name in names)
+    return [path for path in paths if path.is_file()]
+
+
 def latest_checkpoint(cfg):
     fresh_run = cfg.get("start_from_scratch", False)
-    paths = [path for path in (STORAGE / "checkpoint.pt", *SLOTS) if path.is_file()]
+    paths = checkpoint_paths()
     if fresh_run and not paths:
         return None, None
     minimum_epoch = 1 if fresh_run else FIRST_EPOCH
@@ -222,18 +230,30 @@ def copy_checkpoint(source, destination):
     temporary.replace(destination)
 
 
-def save_progress(slot, cfg, policy, optimizer, stats, epoch, updates):
+def save_progress(source, cfg, policy, optimizer, stats, epoch, updates):
     import torch
 
-    temporary = slot.with_suffix(".part")
+    latest = STORAGE / LATEST_CHECKPOINT
+    previous = STORAGE / PREVIOUS_CHECKPOINT
+    temporary = latest.with_suffix(".pt.part")
     torch.save({
         "signature": checkpoint_signature(cfg), "model": policy.state_dict(),
         "optimizer": optimizer.state_dict(), "stats": stats, "epoch": epoch, "updates": updates,
     }, temporary)
-    temporary.replace(slot)
+    snapshot = None
     if epoch in cfg.get("snapshot_epochs", (18_000, 19_000, 20_000)):
-        copy_checkpoint(slot, STORAGE / f"epoch_{epoch}.pt")
-    print(f"Checkpoint saved: epoch {epoch}, update {updates} → {slot.name}", flush=True)
+        snapshot = STORAGE / f"epoch_{epoch}.pt"
+        copy_checkpoint(temporary, snapshot)
+
+    # Preserve the verified resume source before promoting the new checkpoint.
+    if source == latest:
+        latest.replace(previous)
+    elif source is not None and source != previous:
+        copy_checkpoint(source, previous)
+    temporary.replace(latest)
+    destination = latest.name if snapshot is None else f"{latest.name}, {snapshot.name}"
+    print(f"Checkpoint saved: epoch {epoch}, update {updates} → {destination}", flush=True)
+    return latest
 
 
 def train(cfg, check_only=False, initialize=None, record_epoch=None):
@@ -270,7 +290,6 @@ def train(cfg, check_only=False, initialize=None, record_epoch=None):
             stats = saved["stats"]
             del saved
             print(f"Resumed B4 at epoch {start_epoch}, update {updates}.", flush=True)
-        next_slot = 1 if source == SLOTS[0] else 0
         run_until = start_epoch + 1 if check_only else cfg["train_epochs"]
         started = time.monotonic()
         for epoch in range(start_epoch, run_until):
@@ -322,8 +341,7 @@ def train(cfg, check_only=False, initialize=None, record_epoch=None):
                     "epoch_seconds": time.monotonic() - epoch_started,
                 })
             if done % cfg["save_every"] == 0 or done == run_until:
-                save_progress(SLOTS[next_slot], cfg, policy, optimizer, stats, done, updates)
-                next_slot = 1 - next_slot
+                source = save_progress(source, cfg, policy, optimizer, stats, done, updates)
         print(f"TRAIN TARGET REACHED: epoch {run_until}.", flush=True)
     finally:
         env.close()

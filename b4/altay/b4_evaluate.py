@@ -1,4 +1,4 @@
-"""Evaluate B4 checkpoints with the B3 held-out noise-test protocol."""
+"""Evaluate B4 and B4ft checkpoints with the team's held-out camera tests."""
 import argparse
 import csv
 import fcntl
@@ -18,14 +18,38 @@ CONDITIONS = (
     *((f"rot_{level:g}deg", 0, level) for level in LEVELS),
     *((f"trans_{level:g}cm", level, 0) for level in LEVELS),
 )
+MAP_CONTROLS = (("wrong_cam", 0, 0), ("zero_map", 0, 0))
 FIELDS = (
     "variant", "epoch", "condition", "sigma_t_cm", "sigma_r_deg", "episode", "success",
     "err_t_cm", "err_r_deg", "steps", "sec",
 )
 
 
-def evaluate(cfg, epochs, conditions, episodes, output, checkpoint_dir=None, lock_path=None):
+def rollout_pose(poses, episode, condition, sigmas):
     import numpy as np
+
+    true = poses[episode]
+    if condition == "zero_map":
+        # The reference evaluator produces six zero Plücker channels for a missing pose.
+        return None, float("nan"), float("nan")
+    if condition == "wrong_cam":
+        from scipy.spatial.transform import Rotation
+
+        true = np.asarray(true)
+        other = np.asarray(poses[(episode + 50) % len(poses)])
+        translation = np.linalg.norm(other[:3, 3] - true[:3, 3]) * 100
+        rotation = np.rad2deg(Rotation.from_matrix(true[:3, :3].T @ other[:3, :3]).magnitude())
+        return other, translation, rotation
+
+    sigma_t, sigma_r = sigmas
+    rng = np.random.default_rng([1234, episode])
+    z_t, z_r = rng.standard_normal(3), rng.standard_normal(3)
+    # B3ft applies translation in world axes and rotation in camera axes.
+    pose = b4.perturb_camera(true, np.eye(3), sigmas, z_t, z_r)
+    return pose, np.linalg.norm(z_t) * sigma_t, np.linalg.norm(z_r) * sigma_r
+
+
+def evaluate(cfg, epochs, conditions, episodes, output, checkpoint_dir=None, lock_path=None):
     import torch
     from colab_b4_rgb_recovery import raw_rgb_is_usable
     from eval import Evaluator
@@ -43,6 +67,9 @@ def evaluate(cfg, epochs, conditions, episodes, output, checkpoint_dir=None, loc
     args = b4.args_for(cfg)
     args.pose_files = ["test_cameras.json"]
     args.eval_max_steps = 150
+    variant = "B4ft" if "init_b2_sha256" in cfg else "B4"
+    if args.seed:
+        variant = f"{variant}_s{args.seed}"
     checkpoint_dir = b4.HERE if checkpoint_dir is None else checkpoint_dir
     checkpoints = {epoch: checkpoint_dir / f"epoch_{epoch}.pt" for epoch in epochs}
     for path in checkpoints.values():
@@ -57,10 +84,11 @@ def evaluate(cfg, epochs, conditions, episodes, output, checkpoint_dir=None, loc
         header = reader.fieldnames
         if header is not None and header != list(FIELDS):
             raise ValueError(f"Unexpected CSV columns in {results.name}")
-        completed = {
-            (int(row["epoch"]), row["condition"], int(row["episode"])): int(row["success"])
-            for row in reader
-        }
+        completed = {}
+        for row in reader:
+            if row["variant"] != variant:
+                raise ValueError(f"{results.name} contains another variant. Choose a separate --output-dir.")
+            completed[(int(row["epoch"]), row["condition"], int(row["episode"]))] = int(row["success"])
         results.seek(0, os.SEEK_END)
         writer = csv.writer(results)
         if header is None:
@@ -97,26 +125,23 @@ def evaluate(cfg, epochs, conditions, episodes, output, checkpoint_dir=None, loc
                         if key in completed:
                             continue
                         evaluator.rollout_label = f"epoch {epoch}, {name}, episode {episode}"
-                        rng = np.random.default_rng([1234, episode])
-                        z_t, z_r = rng.standard_normal(3), rng.standard_normal(3)
-                        # B3 applies translation in world axes and rotation in camera axes.
-                        evaluator.supplied_pose = b4.perturb_camera(poses[episode], np.eye(3), sigmas[0], z_t, z_r)
+                        evaluator.supplied_pose, err_t, err_r = rollout_pose(poses, episode, name, sigmas[0])
                         started = time.monotonic()
                         with torch.inference_mode():
                             _, success, steps = evaluator.evaluate(
                                 act, str(output), f"ep{episode}", "test_cameras", episode_num=episode,
                             )
                         writer.writerow((
-                            "B4", epoch, name, sigma_t, sigma_r, episode, int(success),
-                            round(np.linalg.norm(z_t) * sigma_t, 4), round(np.linalg.norm(z_r) * sigma_r, 4),
+                            variant, epoch, name, sigma_t, sigma_r, episode, int(success),
+                            round(err_t, 4), round(err_r, 4),
                             steps, round(time.monotonic() - started, 2),
                         ))
                         results.flush()
                         completed[key] = int(success)
 
                     successes = sum(completed[(epoch, name, episode)] for episode in range(episodes))
-                    summary.append(("B4", epoch, name, sigma_t, sigma_r, successes, episodes, successes / episodes))
-                    print(f"B4 {epoch} {name}: {successes}/{episodes} Lift successes", flush=True)
+                    summary.append((variant, epoch, name, sigma_t, sigma_r, successes, episodes, successes / episodes))
+                    print(f"{variant} {epoch} {name}: {successes}/{episodes} Lift successes", flush=True)
         finally:
             env.close()
 
@@ -130,21 +155,29 @@ def evaluate(cfg, epochs, conditions, episodes, output, checkpoint_dir=None, loc
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--pilot", action="store_true", help="Run three episodes in three conditions at epoch 20000.")
-    parser.add_argument("--epochs", nargs="+", type=int, choices=EPOCHS)
+    parser.add_argument("--pilot", action="store_true", help="Run three episodes in three conditions; default to the last snapshot.")
+    parser.add_argument("--epochs", nargs="+", type=int)
+    parser.add_argument("--map-controls", action="store_true", help="Include wrong-camera and zero-map conditions.")
     parser.add_argument("--checkpoint-dir", type=Path, default=b4.HERE)
     parser.add_argument("--output-dir", type=Path)
     parser.add_argument("--lock-path", type=Path)
     options = parser.parse_args()
     cfg = json.loads((b4.HERE / "b4_config.json").read_text())
+    snapshots = tuple(cfg.get("snapshot_epochs", EPOCHS))
+    epochs = tuple(options.epochs) if options.epochs else snapshots[-1:] if options.pilot else snapshots
+    if any(epoch not in snapshots for epoch in epochs):
+        parser.error(f"--epochs must select from the configured snapshot epochs: {snapshots}")
+    if options.pilot:
+        pilot_conditions = MAP_CONTROLS if options.map_controls else (CONDITIONS[5], CONDITIONS[-1])
+        conditions = (CONDITIONS[0], *pilot_conditions)
+    else:
+        conditions = (*CONDITIONS, *MAP_CONTROLS) if options.map_controls else CONDITIONS
     if not b4.DEMO_PATH.is_file() or b4.digest(b4.DEMO_PATH) != b4.DEMO_SHA256:
         raise ValueError(f"Original HDF5 missing or checksum mismatch: {b4.DEMO_PATH}")
     renderer = cfg["renderer"]
     os.environ.update(MUJOCO_EGL_DEVICE_ID="0", MUJOCO_GL=renderer, PYOPENGL_PLATFORM=renderer)
     sys.path[:0] = [str(b4.POLICY_DIR), str(b4.HERE.parent / "colab")]
 
-    epochs = tuple(options.epochs) if options.epochs else (20_000,) if options.pilot else EPOCHS
-    conditions = (CONDITIONS[0], CONDITIONS[5], CONDITIONS[-1]) if options.pilot else CONDITIONS
     default_output = b4.HERE / ("b4_eval_pilot" if options.pilot else "b4_eval")
     evaluate(cfg, epochs, conditions, 3 if options.pilot else 100, options.output_dir or default_output,
              checkpoint_dir=options.checkpoint_dir, lock_path=options.lock_path)

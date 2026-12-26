@@ -32,7 +32,33 @@ sbatch b4_train.slurm
 
 Both scripts request one A100 in `a100q` for project `ul0001`. Adjust the account to your UHeM project when running under a different allocation. Submit one training job per run directory.
 
-The training job has a 30-hour limit and a cumulative goal of 20,000 epochs in `b4_config.json`. The runner saves every 250 epochs to alternating `resume_a.pt` and `resume_b.pt` files, and keeps separate checkpoints at 18,000, 19,000, and 20,000 for evaluation. After an interruption, resubmit the training job to resume from the latest readable checkpoint. Read progress in `b4-train-<job-id>.log`.
+The training job has a 30-hour limit and a cumulative goal of 20,000 epochs in `b4_config.json`. Every 250 epochs, the runner writes the newest training state to `checkpoint_latest.pt` and keeps the preceding state in `checkpoint_previous.pt`. Evaluation snapshots use their epoch in the filename, such as `epoch_20000.pt`. After an interruption, resubmit the training job to resume from the latest readable checkpoint. The runner also reads the earlier `resume_a.pt` and `resume_b.pt` files. Read progress in `b4-train-<job-id>.log`.
+
+### Fresh seed-0 run and H200 continuation
+
+Place `campose_b4.py` and `prepare_altay_seed0_fresh.sh` in a new run directory. Run the setup script there with the path to a prepared B4 seed-1 run. It reuses the environment and training assets and retains the 18k, 19k, and 20k snapshots. Run the A100 pilot and training jobs from the new directory.
+
+```bash
+bash prepare_altay_seed0_fresh.sh "$HOME/b4-altay-seed1"
+sbatch b4_check.slurm
+```
+
+For an H200 continuation, prepare another run directory the same way, copy `b4_h200.slurm` into it, and submit it with the path to the A100 seed-0 run. The H200 job copies the latest available resume checkpoint at startup and writes subsequent checkpoints in its own directory.
+
+```bash
+sbatch b4_h200.slurm "$HOME/b4-altay-seed0-fresh"
+```
+
+### Evaluation
+
+In a prepared B4ft directory with `epoch_3000.pt` and the B4ft configuration as `b4_config.json`, submit `sbatch b4_eval.slurm --epochs 3000 --map-controls --output-dir b4ft_eval_3000` to include wrong-camera and zero-map controls in the noise test.
+
+For a clean, paired comparison, copy `b4_seed_compare.py` and `b4_seed_compare.slurm` into a prepared B4 Altay directory and submit the following job from there. Use `--seed1-dir` in place of `--repeat-seed0-dir` to compare different seeds. The job verifies the same initial simulator state and RGB frame across all six checkpoints on each of 100 held-out camera views. It writes `clean_summary.csv` and `clean_rollouts.csv` under `b4_seed_clean_comparison-<job-id>/`.
+
+```bash
+sbatch b4_seed_compare.slurm --seed0-dir "$HOME/b4-altay" \
+  --repeat-seed0-dir "$HOME/b4-altay-seed0-h200"
+```
 
 ## Outputs
 

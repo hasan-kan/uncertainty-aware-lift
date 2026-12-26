@@ -116,7 +116,7 @@ def main():
     with (b4.STORAGE / ".train.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         if options.command == "check":
-            if any(path.is_file() for path in (b4.STORAGE / "checkpoint.pt", *b4.SLOTS)):
+            if b4.checkpoint_paths():
                 raise RuntimeError("Run the transfer pilot before starting B4ft training.")
             b4.train(cfg, check_only=True, initialize=initialize)
             return
