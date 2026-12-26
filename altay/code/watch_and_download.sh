@@ -7,6 +7,7 @@ H=${ALTAY_LOGIN:?set it to USER@altay.uhem.itu.edu.tr}
 opts=(-o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
 wait_for=$(IFS='|'; echo "$*")
 mkdir -p results; touch results/verified.txt
+quiet=0
 remote() { ssh "${opts[@]}" $H "cd ~/b3 && $1" < /dev/null; }
 results() {
     remote 'tar --exclude=live/restore -czf - logs jobs.txt $(ls -d eval_dev eval_seeds eval_curve eval_tune eval_final eval_b4 eval_contest eval_last_peak eval_last_b3 eval_report live wandb 2>/dev/null) 2>/dev/null; [ $? -le 1 ]' > results/latest.part \
@@ -49,7 +50,8 @@ while true; do
         fi
         models; all=$?
         if grep -qE 'FAILED|TIMEOUT|CANCELLED|NODE_FAIL|OUT_OF_ME' <<< "$state"; then echo "A JOB DID NOT FINISH"; exit 1; fi
-        if [[ $over == 1 && $all == 0 ]]; then
+        [[ $over == 1 && $all == 0 ]] && quiet=$((quiet + 1)) || quiet=0
+        if [[ $quiet -ge 2 ]]; then         # twice, because a model can be uploaded just after the list was read
             waiting=$(remote 'pgrep -u $USER -f "[w]andb_live.py models" > /dev/null && [ -e live/LAST_B3_comparison.jsonl ] && echo yes')
             [[ $waiting != yes ]] && { echo "JOBS $* ARE OVER"; exit 0; }
         fi
