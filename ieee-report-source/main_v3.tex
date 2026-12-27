@@ -338,7 +338,7 @@ new random cameras, and the direct regressor on 20,000 rendered frames.
 
 The first baseline seed was trained on Kaggle (NVIDIA T4, 16\,GB), where
 one training epoch took about 11\,s. The remaining seeds, the fine-tuning
-runs, the pose finders and the final test ran on the UHeM Altay cluster with
+runs, the pose finders and the final test ran in the UHeM environment with
 NVIDIA A100 and H200 GPUs. The direct
 regressor was trained and tested on Google Colab (NVIDIA L4). Code and configurations
 are in our repository; the checkpoints are stored on Weights \& Biases.
@@ -427,24 +427,28 @@ B2 + pose finder         & \(56.4\pm0.4\) & \(\mathbf{57.6}\pm0.6\) & \(\mathbf{
 \end{figure*}
 
 \begin{table}[t]
-\caption{Key paired differences in the final test (percentage points,
-95\% scene-resampling interval).}
+\caption{Paired differences that answer each research question (final test,
+percentage points, 95\% scene-resampling interval).}
 \label{tab:diffs}
 \centering
 \small
 \setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}llr@{}}
+\begin{tabular}{@{}lllr@{}}
 \toprule
-Comparison & Noise & Difference \\
+& Comparison & Noise & Difference \\
 \midrule
-B2 $-$ B1 & $1\,\mathrm{cm},2^\circ$ & $+14.4$ [9.5, 19.4] \\
-B2 $-$ B1 & $2\,\mathrm{cm},5^\circ$ & $-6.1$ [$-10.9$, $-1.1$] \\
-B3 $-$ B2 & $0,0$ & $-13.2$ [$-16.4$, $-10.0$] \\
-B3 $-$ B2 & $2\,\mathrm{cm},5^\circ$ & $+20.5$ [15.9, 25.1] \\
-B3 $-$ B2 & mean & $+6.1$ [2.9, 9.2] \\
-B4 $-$ B3 & mean & $0.0$ [$-0.9$, 0.9] \\
-Finder $-$ B3 & mean & $+12.5$ [9.5, 15.7] \\
-Finder $-$ B2 & $0,0$ & $-4.5$ [$-7.0$, $-2.0$] \\
+RQ1 & B2 $-$ B1 & $1\,\mathrm{cm},2^\circ$ & $+14.4$ [9.5, 19.4] \\
+& B2 $-$ B1 & $2\,\mathrm{cm},5^\circ$ & $-6.1$ [$-10.9$, $-1.1$] \\
+\addlinespace[2pt]
+RQ2 & B3 $-$ B2 & $0,0$ & $-13.2$ [$-16.4$, $-10.0$] \\
+& B3 $-$ B2 & $2\,\mathrm{cm},5^\circ$ & $+20.5$ [15.9, 25.1] \\
+& B3 $-$ B2 & mean & $+6.1$ [2.9, 9.2] \\
+\addlinespace[2pt]
+RQ3 & B4 $-$ B3 & mean & $0.0$ [$-0.9$, 0.9] \\
+\addlinespace[2pt]
+RQ4 & Finder $-$ B3 & mean & $+12.5$ [9.5, 15.7] \\
+& Finder $-$ B2 & mean & $+18.6$ [15.4, 21.9] \\
+& Finder $-$ B2 & $0,0$ & $-4.5$ [$-7.0$, $-2.0$] \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -607,15 +611,14 @@ this report. The individual contributions were as follows.
 \item Wrote the Kaggle notebooks for training B1 and B2, and extended their
 training to 20k epochs.
 \item Wrote the notebook for testing policies with wrong poses, ran more seeds
-and development tests on the Altay cluster, and compared training settings
+and development tests in the UHeM environment, and compared training settings
 and checkpoints.
 \item Built the pose finder, which finds fixed points in the image and
 calculates the camera pose from them.
-\item Set up and ran the final B3 and B4 training on Altay, created the 300
+\item Set up and ran the final B3 and B4 training in the UHeM environment, created the 300
 new test scenes, and ran the final test with three seeds.
 \item Used the pose finder to correct B2's camera pose and to estimate
-$\sigma$ for B4, saved the results of all trials, and compared the policies,
-including how often the gripper reached the cube.
+$\sigma$ for B4, saved the results of all trials, and compared the policies.
 \end{itemize}
 
 \subsection{Madina Alzhanova: noise training (B3), direct regressor}
@@ -638,7 +641,7 @@ B2 on the 100-camera test.
 replaying an expert demonstration.
 \item Implemented B4's $\sigma$ inputs and the weight transfer from B2 for
 fine-tuning.
-\item Ran the original seed-0 training across Kaggle, Colab and Altay, and
+\item Ran the original seed-0 training across Kaggle, Colab and the UHeM environment, and
 implemented checkpoint validation, training resumption and recovery from
 rendering errors.
 \item Evaluated the original and fine-tuned B4, designed the ray-map and
