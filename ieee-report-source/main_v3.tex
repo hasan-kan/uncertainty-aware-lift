@@ -604,15 +604,15 @@ this report. The individual contributions were as follows.
 
 \subsection{Mehmet Fuat Karakaya: baselines, pose finder, final test}
 \begin{itemize}
-\item Implemented the B1 and B2 training notebooks on Kaggle and extended
-training to the 20k-epoch checkpoint.
-\item Developed the shared pose-noise evaluation notebook, moved the
-additional baseline seeds and development tests to the Altay cluster, and
-compared noise and learning-rate schedules and checkpoint choices.
-\item Designed and implemented the pose finder: the synthetic training
-targets, the point-uncertainty prediction and the robust pose fit.
-\item Built the common Altay runner for the team's B3 and B4 fine-tuning,
-generated the 300 held-out test scenes and ran the three-seed final test.
+\item Wrote the Kaggle notebooks for training B1 and B2, and extended their
+training to 20k epochs.
+\item Wrote the notebook for testing policies with wrong poses, ran more seeds
+and development tests on the Altay cluster, and compared training settings
+and checkpoints.
+\item Built the pose finder, which finds fixed points in the image and
+calculates the camera pose from them.
+\item Set up and ran the final B3 and B4 training on Altay, created the 300
+new test scenes, and ran the final test with three seeds.
 \item Used the pose finder to correct B2's camera pose and to estimate
 $\sigma$ for B4, saved the results of all trials, and compared the policies,
 including how often the gripper reached the cube.
