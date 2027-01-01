@@ -1,9 +1,9 @@
 # Uncertainty-Aware Camera Conditioning for Robust Manipulation under Camera-Pose Errors
 
-YZV406E Robotics term project, Istanbul Technical University, Fall 2026–27
+YZV406E Robotics term project, Istanbul Technical University, Fall 2026–27<br>
 Mehmet Fuat Karakaya · Madina Alzhanova · Hasan Kan
 
-[Video](https://youtu.be/uCkqy4_T3BQ) · [Report](report/Report.pdf) · [Slides](presentation/Presentation.pdf) · [Full results](altay/final_test/README.md)
+**[Presentation (online)](https://fuatkarakaya.github.io/camera-pose-presentation/)** · [Report (PDF)](report/Report.pdf) · [Video](https://youtu.be/uCkqy4_T3BQ) · [Slides (PDF)](presentation/Presentation.pdf) · [Full results](altay/final_test/README.md)
 
 ## Problem
 
@@ -31,12 +31,14 @@ A camera-conditioned robot policy is told where its camera is. If that pose is s
 
 ![Lift success against camera-pose error](altay/final_test/figures/1_success_by_pose_error.png)
 
-- At 2 cm, 5°, B2 does worse than B1, which has no camera pose at all.
-- B3 is robust to large errors but loses 13 points when the pose is exact.
-- Knowing σ does not help: B4 performs the same as B3.
-- The pose finder costs 4.5 points when the pose is already exact.
+| Research question | Answer |
+|---|---|
+| **1.** When is a wrong pose worse than no pose? | Between 1 cm, 2° and 2 cm, 5°. At 2 cm, 5°, B2 does worse than B1, which has no camera pose at all. |
+| **2.** Does training with wrong poses help? | Only for large errors. B3 gains 20.5 points over B2 at 2 cm, 5° but loses 13 points when the pose is exact. |
+| **3.** Does knowing the error size σ help? | No. B4 performs the same as B3. |
+| **4.** Can the image be used to correct the pose? | Yes. The pose finder keeps success near 57% at every error, but costs 4.5 points when the pose is already exact. |
 
-Each number averages 2,700 trials: 300 new scenes, 3 training seeds and 3 checkpoints per seed. All tests are in simulation, with one task and one policy type (ACT).
+Each number averages 2,700 trials: 300 new scenes, 3 training seeds and 3 checkpoints per seed. B1 and B2 are tested at 18k, 19k and 20k epochs, B3 and B4 after 1k, 2k and 3k more epochs of training.
 
 ## Repository
 
@@ -48,10 +50,39 @@ Each number averages 2,700 trials: 300 new scenes, 3 training seeds and 3 checkp
 | [`regressor/`](regressor) | First pose estimator (direct regression) |
 | [`notebooks/`](notebooks) | B1 and B2 training, early pilots and noise tests |
 | [`report/`](report) | Final report as PDF |
-| [`presentation/`](presentation) | Slides as PDF and offline HTML |
+| [`presentation/`](presentation) | Slides as PDF and as HTML for offline use ([online version](https://fuatkarakaya.github.io/camera-pose-presentation/)) |
 
 ## Running
 
-The final experiments ran on the UHeM Altay cluster (Linux, NVIDIA GPUs, Slurm). `altay/code/setup_env.sh` installs the environment and the pinned reference code. See [`altay/README.md`](altay/README.md) for the required input files and job scripts.
+**Redraw the final figures** from the saved results (no GPU needed):
 
-The B3 and regressor notebooks use code from our [CamPose fork](https://github.com/madinansar/CamPoseOpensource/tree/b3-pose-noise) (branch `b3-pose-noise`). Model weights are not included; they are on Weights & Biases (`robotic-term-project/campose-uncertainty`).
+```bash
+pip install numpy matplotlib pillow
+python altay/code/graph_report.py
+```
+
+**Train and test:** the final experiments ran on the UHeM Altay cluster (Linux, NVIDIA GPUs, Slurm). `altay/code/setup_env.sh` installs the environment and the pinned reference code. See [`altay/README.md`](altay/README.md) for the required input files and job scripts.
+
+**Notebooks:** [`notebooks/B1_1.ipynb`](notebooks/B1_1.ipynb) trains B1 and B2 on Kaggle. The B3 and regressor notebooks use code from our [CamPose fork](https://github.com/madinansar/CamPoseOpensource/tree/b3-pose-noise) (branch `b3-pose-noise`).
+
+**Model weights** are not in this repository. They are on Weights & Biases (`robotic-term-project/campose-uncertainty`).
+
+## Limits
+
+- Simulation only, with one task (randomized Lift in robosuite) and one policy type (ACT).
+- The pose finder learned one robot, one table height and one rendering style, from about 2.3 million extra simulated images. We do not claim that it works on a real robot.
+- The pose is corrected once per trial, so a camera that moves during a trial was not tested.
+
+## Team
+
+| Member | Main work |
+|---|---|
+| Mehmet Fuat Karakaya | B1 and B2 baselines, pose finder, final B3 and B4 training, final test |
+| Madina Alzhanova | Pose-noise model and B3, direct regressor |
+| Hasan Kan | σ input and B4, ray-map tests, first pilot and training infrastructure |
+
+## Reference
+
+This project builds on the code, demonstrations and settings of:
+
+> T. Jiang, J. Ji, X. Tan, J. Fang, A. Bhattad, V. Guizilini, and M. R. Walter, "Do You Know Where Your Camera Is? View-Invariant Policy Learning with Camera Conditioning," IEEE ICRA, 2026. [arXiv:2510.02268](https://arxiv.org/abs/2510.02268) · [Code](https://github.com/ripl/CamPoseOpensource) (commit `e0647105`)
