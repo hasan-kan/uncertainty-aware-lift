@@ -3,7 +3,7 @@
 YZV406E Robotics term project, Istanbul Technical University, Fall 2026–27
 Mehmet Fuat Karakaya · Madina Alzhanova · Hasan Kan
 
-[Video](https://youtu.be/uCkqy4_T3BQ) · [Slides](presentation/Presentation.pdf) · [Full results](altay/final_test/README.md)
+[Video](https://youtu.be/uCkqy4_T3BQ) · [Report](report/Report.pdf) · [Slides](presentation/Presentation.pdf) · [Full results](altay/final_test/README.md)
 
 ## Problem
 
@@ -46,8 +46,8 @@ Each number averages 2,700 trials: 300 new scenes, 3 training seeds and 3 checkp
 | [`b3/`](b3) | B3 development: noise training and evaluation notebooks |
 | [`b4/`](b4) | B4 development: σ input, training and ray-map tests |
 | [`regressor/`](regressor) | First pose estimator (direct regression) |
-| [`notebooks/`](notebooks), [`colab/`](colab) | B1 and B2 training, early pilots and noise tests |
-| [`ieee-report-source/`](ieee-report-source) | LaTeX source of the report (`main_v3.tex`) |
+| [`notebooks/`](notebooks) | B1 and B2 training, early pilots and noise tests |
+| [`report/`](report) | Final report as PDF |
 | [`presentation/`](presentation) | Slides as PDF and offline HTML |
 
 ## Running

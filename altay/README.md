@@ -58,10 +58,10 @@ Lift success in %, with position and rotation error together (cm and degrees, st
 | `pose_finder.py` | Finds 40 fixed points in the first image and solves for the camera pose |
 | `combo_eval.py` | B2 with corrected pose, and blends of B2 and B3 |
 | `contest.py`, `contest.slurm`, `graph_contest.py` | Comparison of the B4 versions on 400 scenes |
-| `last_*.py`, `last*.slurm`, `sigma_input.py`, `submit_last*.sh` | Last training runs: B3 and B4 with three seeds |
+| `last_*.py`, `last_h200.slurm`, `sigma_input.py`, `submit_last_h200.sh` | Last training runs: B3 and B4 with three seeds |
 | `report_*`, `report.slurm`, `stage_report.sh`, `graph_report.py` | Final test, its tables, upload and figures |
 | `wandb_live.py`, `wandb_upload.sh`, `live.sh`, `watch_and_download.sh` | Live results, uploads and checked downloads |
-| `graph_*.py`, `pose_accuracy.py` | Figures and analysis from `results/` |
+| `graph_*.py` | Figures from `results/` |
 
 ## Running
 
